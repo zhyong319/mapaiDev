@@ -1,0 +1,15 @@
+[Unit]
+Description="mapai sale sync connector "
+After=network-online.target
+
+[Service]
+ExecStart=/opt/mapai/mapai.out yan.csv tel.csv
+ExecStop=/usr/bin/killall -sINT  mapai.out
+Type=simple
+KillMode=process
+User=root
+Environment="PATH=/opt/mapai"
+WorkingDirectory=/opt/mapai
+
+[Install]
+WantedBy=multi-user.target

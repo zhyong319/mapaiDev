@@ -199,7 +199,7 @@ void* TTYS1RxThreadProcess(void *msg)  //子线程，接收收银机过来的小
                                 if(retbind != SQLITE_OK) bitBindFlag <<= 1;
                                 retbind = sqlite3_bind_double(stmtDelete, 5, subtotalMax);
                                 if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-                                if(retbind > 0) 
+                                if(bitBindFlag > 0) 
                                 {
                                     mysqlWriteFailed = 1; //邦定时有一位报错，则置位
                                     PrintMesgStr("[ERROR] SQLite3 bind has a error\n");
@@ -314,7 +314,7 @@ void* TTYS1RxThreadProcess(void *msg)  //子线程，接收收银机过来的小
                     ret = sqlite3_prepare_v2(g_sqlite, insertStr, -1, &stmtInsert, NULL);
                     if(ret != SQLITE_OK)
                     {
-                        PrintMesgStr("[ERROR] SQLite3 prepare failed, code: %s\n", g_errMsgPtr);
+                        PrintMesgStr("[ERROR] SQLite3 prepare failed, code: %s\n", sqlite3_errmsg(g_sqlite));
                         mysqlWriteFailed = 1;
                     }
                     for(uint16_t ii=0; ii<pBillinfo->totalItem; ii++)
@@ -340,7 +340,7 @@ void* TTYS1RxThreadProcess(void *msg)  //子线程，接收收银机过来的小
                                 retbind = sqlite3_bind_double(stmtInsert, 7, pBillinfo->itemInfo[ii].price);
                                 if(retbind != SQLITE_OK) bitBindFlag <<= 1;
                                 retbind = sqlite3_bind_double(stmtInsert, 8, pBillinfo->itemInfo[ii].subTotal);
-                                if(retbind > 0) 
+                                if(bitBindFlag > 0) 
                                 {
                                     mysqlWriteFailed = 1; //邦定时有一位报错，则置位
                                     PrintMesgStr("[ERROR] SQLite3 bind has a error\n");

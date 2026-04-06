@@ -1714,9 +1714,15 @@ uint16_t DeleteStrSpaceAtHead(uint8_t* ptrSrc,  uint16_t strlen)
 {
     if(*ptrSrc == '\0') return 0;
     uint8_t* ptrTmp = (uint8_t*)malloc(strlen);
-    if(memset(ptrTmp, 0 , strlen) == NULL) return 1; //申请失败，直接返回
+    if(ptrTmp == NULL) //内存申请失败
+    {
+        PrintMesgStr("[ERROR] malloc failed in (DeleteStrSpaceAtHead) function\n");
+        return 1;
+    }
+    memset(ptrTmp, 0 , strlen);
     uint16_t ofset = 0;
-    for(uint16_t ii=0; ii<strlen; ii++) //找出原字符串中字符的偏移位置
+    uint16_t ii=0;
+    for(ii=0; ii<strlen; ii++) //找出原字符串中字符的偏移位置
     {
         if(isspace(*(ptrSrc+ii)) !=0) //如果是空白符 
         {
@@ -1727,14 +1733,16 @@ uint16_t DeleteStrSpaceAtHead(uint8_t* ptrSrc,  uint16_t strlen)
              break;
         }
     }
-    for(uint16_t ii=0; ii<strlen; ii++) //从偏移处开始复制字符到临时缓冲区
+    for(ii=0; ii<strlen; ii++) //从偏移处开始复制字符到临时缓冲区
     {
         if((ii+ofset) < strlen) 
         {
             *(ptrTmp+ii) = *(ptrSrc+ii+ofset);
         }
     }
-    memcpy(ptrSrc, ptrTmp, strlen); //将处理后的字符复制回原缓冲区
+    *(ptrTmp+ii) = '\0';//加上结尾符，并跳出循环
+    // memcpy(ptrSrc, ptrTmp, strlen); //将处理后的字符复制回原缓冲区
+    strcpy((char*)ptrSrc, (char*)ptrTmp); //复制字符数据回原缓冲区
     free(ptrTmp); //删除申请的缓冲区
     return 0;
 }

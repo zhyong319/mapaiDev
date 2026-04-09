@@ -36,8 +36,11 @@ MSG ttyS0_initMSG; //保存生成的初始化回复信息
 MSG ttyS0_ackMSG; //保存生成的间巡回复信息
 MSG USBHIDdat_MSG; //保存usbhid要发送的信息，即模拟键盘生成的数据，通过USB口发往码牌机
 MSG ttyS0_repeatMSG;//保存回复码牌机响应的数据，在主程序中调用，多次发送，以防码牌机离线
-
-uint8_t *pttyS1RxBuff =NULL;
+MSG socket_MSG; // 保存网络接口发过来的数据，fd=clinet端， linux主机在网络通讯中是server,收银机是client
+MSG ttyUSB_MSG;
+MSG ttyS0_MSG;
+MSG ttyUSBHID_MSG;
+// uint8_t *pttyS1RxBuff =NULL;
 uint8_t *pttyS0RxBuff =NULL;
 uint8_t *pttyUSBRxBuff =NULL;
 uint8_t *pttyUSBHIDRxBuff =NULL;
@@ -117,36 +120,46 @@ int main(int argc, char *argv[])
     //load tel.dat file
     GetTelInfoObject();
 
+    //初始化网络配置
+  
+    OpenSocket();
+    if( pthread_create(&socketThreadID, NULL, SocketThreadProcess, &socket_MSG) !=0) 
+    {
+        PrintMesgStr("[ERROR] Create MAPAI device listen thread failed, process terminal!\n");       
+        exit(EXIT_FAILURE);
+    }
+    PrintMesgStr("[NOTICE] Create socket thread succesfully!\n");
+
     /*
         初始化串口设备
         配置串口
         */
     OpenUart(UARTUSB, &ttyUSBFD);//ttyUSB接口接收小键盘过来的数据
     InitUart(ttyUSBFD, B9600);
-    MSG ttyUSB;
-    ttyUSB.fd = ttyUSBFD;
+    // MSG ttyUSB_MSG;
+    ttyUSB_MSG.fd = ttyUSBFD;
     //向键盘发送显示数据，让其显示屏显示boot...
     DisplayLEDClear(); //先清屏
     DisplayLEDWelcom(); //发送boot....
 
     OpenUart(UART0, &ttyS0FD);//ttyS0接口接收码牌机过来的数据
     InitUart(ttyS0FD, B9600);
-    MSG ttyS0;
-    ttyS0.fd = ttyS0FD;
+    // MSG ttyS0_MSG;
+    ttyS0_MSG.fd = ttyS0FD;
     ttyS0_ackMSG.fd = ttyS0FD;
     ttyS0_verMSG.fd = ttyS0FD;
     ttyS0_initMSG.fd = ttyS0FD;
-    memcpy(&ttyS0_copy, &ttyS0, sizeof(MSG)); //复制生成一个ttyS0副本，方便后续模拟键盘数据发送到码牌机
+    memcpy(&ttyS0_copy, &ttyS0_MSG, sizeof(MSG)); //复制生成一个ttyS0副本，方便后续模拟键盘数据发送到码牌机
 
-    OpenUart(UART1, &ttyS1FD);//ttyS1接口接收收银机小票数据
-    InitUart(ttyS1FD, B115200);
-    MSG ttyS1;
-    ttyS1.fd = ttyS1FD;
+    // OpenUart(UART1, &ttyS1FD);//ttyS1接口接收收银机小票数据
+    // InitUart(ttyS1FD, B115200);
+    // MSG ttyS1;
+    // ttyS1.fd = ttyS1FD;
 
     OpenUart(UART3, &USBHIDFD); //ttyS3,接USBHID模块
     InitUart(USBHIDFD, B9600);
-    MSG ttyUSBHID;
-    ttyUSBHID.fd = USBHIDFD; //此结构体保存接收数据
+    // MSG ttyUSBHID;
+    ttyUSBHID_MSG.fd = USBHIDFD; //此结构体保存接收数据
     USBHIDdat_MSG.fd = USBHIDFD; //此结构体保存发送数据
 
 
@@ -160,7 +173,7 @@ int main(int argc, char *argv[])
         exit(EXIT_FAILURE);
     }
     memset(pttyS0RxBuff, 0, TTYS0RXBUFFSIZE);
-    if( pthread_create(&ttyS0RxThreadID, NULL, TTYS0RxThreadProcess, &ttyS0) !=0) 
+    if( pthread_create(&ttyS0RxThreadID, NULL, TTYS0RxThreadProcess, &ttyS0_MSG) !=0) 
     {
         PrintMesgStr("[ERROR] Create MAPAI device listen thread failed, process terminal!\n");       
         exit(EXIT_FAILURE);
@@ -177,7 +190,7 @@ int main(int argc, char *argv[])
         exit(EXIT_FAILURE);
     }
     memset(pttyUSBRxBuff, 0, TTYUSBRXBUFFSIZE);
-    if( pthread_create(&ttyUSBRxThreadID, NULL, TTYUSBRxThreadProcess, &ttyUSB) !=0) 
+    if( pthread_create(&ttyUSBRxThreadID, NULL, TTYUSBRxThreadProcess, &ttyUSB_MSG) !=0) 
     {
         PrintMesgStr("[ERROR] Create KEYBOARD device  listen thread failed! process terminal!\n");       
         exit(EXIT_FAILURE);
@@ -185,15 +198,15 @@ int main(int argc, char *argv[])
     PrintMesgStr("[NOTICE] Create KEYBOARD device listen thread succesfully!\n");
   
 
-     //创建ttyS1接收线程，澳博收银机过来的数据
-    pttyS1RxBuff = (uint8_t*)malloc(TTYS1RXBUFFSIZE);
-    if(pttyS1RxBuff == NULL)
-    {
-        PrintMesgStr("[ERROR] malloc pttyS1RxBuff failed!, process terminaled!\n");
-        PrintMesgStr("[ERROR]  %s\n", strerror(errno));
-        exit(EXIT_FAILURE);
-    }
-    memset(pttyS1RxBuff, 0, TTYS1RXBUFFSIZE);
+    //  //创建ttyS1接收线程，澳博收银机过来的数据
+    // pttyS1RxBuff = (uint8_t*)malloc(TTYS1RXBUFFSIZE);
+    // if(pttyS1RxBuff == NULL)
+    // {
+    //     PrintMesgStr("[ERROR] malloc pttyS1RxBuff failed!, process terminaled!\n");
+    //     PrintMesgStr("[ERROR]  %s\n", strerror(errno));
+    //     exit(EXIT_FAILURE);
+    // }
+    // memset(pttyS1RxBuff, 0, TTYS1RXBUFFSIZE);
     pBillinfo = (BILLINFO*)malloc(sizeof(BILLINFO)); //创建pbillinfo，指向收银机过来的小票数据结构
     if(pBillinfo == NULL)
     {
@@ -202,12 +215,12 @@ int main(int argc, char *argv[])
         exit(EXIT_FAILURE);
     }
     memset(pBillinfo, 0, sizeof(BILLINFO)); //清空空间
-    if( pthread_create(&ttyS1RxThreadID, NULL, TTYS1RxThreadProcess, &ttyS1) !=0) 
-    {
-        PrintMesgStr("[ERROR] Create AOBO device  listen thread failed! process terminal!\n");       
-        exit(EXIT_FAILURE);
-    }
-    PrintMesgStr("[NOTICE] Create AOBO device listen thread succesfully!\n");
+    // if( pthread_create(&ttyS1RxThreadID, NULL, TTYS1RxThreadProcess, &ttyS1) !=0) 
+    // {
+    //     PrintMesgStr("[ERROR] Create AOBO device  listen thread failed! process terminal!\n");       
+    //     exit(EXIT_FAILURE);
+    // }
+    // PrintMesgStr("[NOTICE] Create AOBO device listen thread succesfully!\n");
 
     //创建USB HID模块接收线程， USB HID模块过来的数据， 模拟USB键盘数据发送到码牌机
     //模拟USB键盘，实现快速发送数据到码牌机，条码类无小数点的用USB HID发送。有小数点的，通过模拟码牌机原键盘发送数据到码牌机
@@ -219,7 +232,7 @@ int main(int argc, char *argv[])
         exit(EXIT_FAILURE);
     }
     memset(pttyUSBHIDRxBuff, 0, USBHIDBUFFSIZE);
-    if( pthread_create(&USBHIDRxThreadID, NULL, USBHIDRxThreadProcess, &ttyUSBHID) !=0) 
+    if( pthread_create(&USBHIDRxThreadID, NULL, USBHIDRxThreadProcess, &ttyUSBHID_MSG) !=0) 
     {
         PrintMesgStr("[ERROR] Create USB HID device  listen thread failed! process terminal!\n");  
         PrintMesgStr("[ERROR] %s\n", strerror(errno));     
@@ -236,8 +249,8 @@ int main(int argc, char *argv[])
         GenerateUSBHIDCmdGetInfoMsg(&USBHIDdat_MSG); //获取USB HID 芯片版本、状态等信息
         USBHIDtransferDat(&USBHIDdat_MSG);
         sleep(3);
-        if(ttyUSBHID.buff[6] == 0) PrintMesgStr("[NOTICE] USB HID: NOT CONNECT, skip ...\n");
-        if(ttyUSBHID.buff[6] == 1) PrintMesgStr("[NOTICE] USB HID: CONNECT OK!\n");
+        if(ttyUSBHID_MSG.buff[6] == 0) PrintMesgStr("[NOTICE] USB HID: NOT CONNECT, skip ...\n");
+        if(ttyUSBHID_MSG.buff[6] == 1) PrintMesgStr("[NOTICE] USB HID: CONNECT OK!\n");
 
         
     // } while (ttyUSBHID.buff[6] == 0);

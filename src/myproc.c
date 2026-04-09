@@ -879,7 +879,7 @@ double GetBillTotalPrice(uint8_t *pdat)
    // PrintMesgStr("GetToalItem running...\n");
     while(stepStatus<4) //5步完成数据检索
     {
-        if(iCount >=TTYS1RXBUFFSIZE) 
+        if(iCount >=MSGBUFFSIZE) 
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] %s:%d scan complete. iCount point overflow!\n", __func__, __LINE__);
@@ -1327,6 +1327,7 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
     if(othertotalPrice > 0)
     {    
         //发送其他金额数据
+        PrintMesgStr("[notice] othertotalPrice: %f\n", othertotalPrice);
         MSG ttyS0_tmp;
         MSG ttyS0_dat;
         ttyS0_dat.fd = ttyS0FD;
@@ -1533,7 +1534,7 @@ uint16_t AnalysisBill(uint8_t *pdat, BILLINFO *pbill)
     int indexNum = 0; //小票商品的条序号 
     while(stepStatus < 6)
     {
-        if(iCount >=TTYS1RXBUFFSIZE) 
+        if(iCount >=MSGBUFFSIZE) 
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR %s:%d] scan complete. iCount point overflow!\n", __func__, __LINE__);

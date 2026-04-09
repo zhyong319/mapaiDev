@@ -14,6 +14,7 @@
 #include <errno.h>
 #include <stdarg.h>
 #include "myfile.h"
+#include "mysocket.h"
 
 #ifndef __MYTHREAD_H__
 #define __MYTHREAD_H__
@@ -36,6 +37,7 @@ struct _MAPAISTATUS
     uint8_t workOK;
 };
 
+extern pthread_t socketThreadID; 
 extern pthread_t USBHIDRxThreadID;
 extern pthread_t ttyUSBRxThreadID;
 extern pthread_t ttyS1RxThreadID;
@@ -50,7 +52,7 @@ void* TTYS0RxThreadProcess(void *arg);
 void* TxThreadProcess(void *msg);
 void TTYtransferDat(void *msg);
 void TTYtransferDatWithout(void *msg);
-void* TTYS1RxThreadProcess(void *msg);
+// void* TTYS1RxThreadProcess(void *msg);
 void* TTYUSBRxThreadProcess(void *msg);
 void USBHIDtransferDat(void *msg);
 void* USBHIDTxThreadProcess(void *msg);
@@ -60,5 +62,6 @@ void PrintDebugMesgStr(const char *format, ...);
 uint8_t UpdateMapaiStatus(uint8_t datType, struct _MAPAISTATUS* pStatus);
 void WaitMapaiReady();
 void* FileModifyThreadProcess(void* arg);
+void* SocketThreadProcess(void *msg);
 #endif
 

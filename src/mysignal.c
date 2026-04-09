@@ -8,9 +8,9 @@ void SigProcHandlerClean(int sig)
     PrintMesgStr("[NOTICE] Terminaled thread ttyS0RxThreadID ... ");
     if(pthread_cancel(ttyS0RxThreadID) == 0) printf("done\n");
         else printf("failed\n");
-    PrintMesgStr("[NOTICE] Terminaled thread ttyS1RxThreadID ... ");
-    if(pthread_cancel(ttyS1RxThreadID) == 0) printf("done\n");
-        else printf("failed\n");
+    // PrintMesgStr("[NOTICE] Terminaled thread ttyS1RxThreadID ... ");
+    // if(pthread_cancel(ttyS1RxThreadID) == 0) printf("done\n");
+    //     else printf("failed\n");
     PrintMesgStr("[NOTICE] Terminaled thread ttyUSBRxThreadID ... ");
     if(pthread_cancel(ttyUSBRxThreadID) == 0) printf("done\n");
         else printf("failed\n");
@@ -18,14 +18,14 @@ void SigProcHandlerClean(int sig)
     if(pthread_cancel(USBHIDRxThreadID) == 0) printf("done\n");
         else printf("failed\n");
     pthread_join(ttyS0RxThreadID, NULL);
-    pthread_join(ttyS1RxThreadID, NULL);
+    //pthread_join(ttyS1RxThreadID, NULL);
     pthread_join(ttyUSBRxThreadID, NULL);
     pthread_join(USBHIDRxThreadID, NULL);
 
     free(pttyS0RxBuff);
     PrintMesgStr("[NOTICE] Free malloc memory pttyS0RxBuff ... done\n");
-    free(pttyS1RxBuff);
-    PrintMesgStr("[NOTICE] Free malloc memory pttyS1RxBuff ... done\n");
+    // free(pttyS1RxBuff);
+    // PrintMesgStr("[NOTICE] Free malloc memory pttyS1RxBuff ... done\n");
     free(pttyUSBRxBuff);
     PrintMesgStr("[NOTICE] Free malloc memory pttyUSBRxBuff ... done\n");
     free(pttyUSBHIDRxBuff);

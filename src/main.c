@@ -30,17 +30,17 @@ BILLINFO *pBillinfo;//指向小票数据结构的指针
 YANINFO *pyaninfo;//指向烟结构体的指针
 TEL *ptel; //定义指向电话号码二维数组的指针
 size_t quantity = 0; //保存卷烟数据导入时的条码总数
-MSG ttyS0_copy; //保存键盘发送过来的信息
-MSG ttyS0_verMSG; //保存生成的版本回复信息
-MSG ttyS0_initMSG; //保存生成的初始化回复信息
-MSG ttyS0_ackMSG; //保存生成的间巡回复信息
-MSG USBHIDdat_MSG; //保存usbhid要发送的信息，即模拟键盘生成的数据，通过USB口发往码牌机
-MSG ttyS0_repeatMSG;//保存回复码牌机响应的数据，在主程序中调用，多次发送，以防码牌机离线
-MSG socket_MSG; // 保存网络接口发过来的数据，fd=clinet端， linux主机在网络通讯中是server,收银机是client
-MSG ttyUSB_MSG;
-MSG ttyS0_MSG;
-MSG ttyUSBHID_MSG;
-// uint8_t *pttyS1RxBuff =NULL;
+MSG* ttyS0_copy = NULL; //保存键盘发送过来的信息
+MSG* ttyS0_verMSG = NULL; //保存生成的版本回复信息
+MSG* ttyS0_initMSG = NULL; //保存生成的初始化回复信息
+MSG* ttyS0_ackMSG = NULL; //保存生成的间巡回复信息
+MSG* USBHIDdat_MSG = NULL; //保存usbhid要发送的信息，即模拟键盘生成的数据，通过USB口发往码牌机
+MSG* ttyS0_repeatMSG = NULL;//保存回复码牌机响应的数据，在主程序中调用，多次发送，以防码牌机离线
+MSG* socket_MSG = NULL; // 保存网络接口发过来的数据，fd=clinet端， linux主机在网络通讯中是server,收银机是client
+MSG* ttyUSB_MSG = NULL;
+MSG* ttyS0_MSG = NULL;
+MSG* ttyUSBHID_MSG = NULL;
+
 uint8_t *pttyS0RxBuff =NULL;
 uint8_t *pttyUSBRxBuff =NULL;
 uint8_t *pttyUSBHIDRxBuff =NULL;
@@ -98,6 +98,27 @@ int main(int argc, char *argv[])
     printf("%s\t%d\t\t\t\t\t%s\n","| PID: ", getpid(),"|");
     printf("%s\n", "+-----------------------------------------------+");
 
+    //申请内存空间
+    ttyS0_copy = (MSG*)malloc(sizeof(MSG)); //保存键盘发送过来的信息
+    ttyS0_verMSG = (MSG*)malloc(sizeof(MSG)); //保存生成的版本回复信息
+    ttyS0_initMSG = (MSG*)malloc(sizeof(MSG)); //保存生成的初始化回复信息
+    ttyS0_ackMSG = (MSG*)malloc(sizeof(MSG)); //保存生成的间巡回复信息
+    USBHIDdat_MSG = (MSG*)malloc(sizeof(MSG)); //保存usbhid要发送的信息，即模拟键盘生成的数据，通过USB口发往码牌机
+    ttyS0_repeatMSG = (MSG*)malloc(sizeof(MSG));//保存回复码牌机响应的数据，在主程序中调用，多次发送，以防码牌机离线
+    socket_MSG = (MSG*)malloc(sizeof(MSG)); // 保存网络接口发过来的数据，fd=clinet端， linux主机在网络通讯中是server,收银机是client
+    ttyUSB_MSG = (MSG*)malloc(sizeof(MSG));
+    ttyS0_MSG = (MSG*)malloc(sizeof(MSG));
+    ttyUSBHID_MSG = (MSG*)malloc(sizeof(MSG));
+    if(ttyS0_copy == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
+    if(ttyS0_verMSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
+    if(ttyS0_initMSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
+    if(ttyS0_ackMSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
+    if(USBHIDdat_MSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
+    if(ttyS0_repeatMSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
+    if(socket_MSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
+    if(ttyUSB_MSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
+    if(ttyS0_MSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
+    if(ttyUSBHID_MSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
     //初始化互拆锁
     MutexInit(&mtxDevComm); 
     MutexInit(&mtxMapaiStatus);
@@ -123,7 +144,7 @@ int main(int argc, char *argv[])
     //初始化网络配置
   
     OpenSocket();
-    if( pthread_create(&socketThreadID, NULL, SocketThreadProcess, &socket_MSG) !=0) 
+    if( pthread_create(&socketThreadID, NULL, SocketThreadProcess, socket_MSG) !=0) 
     {
         PrintMesgStr("[ERROR] Create MAPAI device listen thread failed, process terminal!\n");       
         exit(EXIT_FAILURE);
@@ -137,7 +158,7 @@ int main(int argc, char *argv[])
     OpenUart(UARTUSB, &ttyUSBFD);//ttyUSB接口接收小键盘过来的数据
     InitUart(ttyUSBFD, B9600);
     // MSG ttyUSB_MSG;
-    ttyUSB_MSG.fd = ttyUSBFD;
+    ttyUSB_MSG->fd = ttyUSBFD;
     //向键盘发送显示数据，让其显示屏显示boot...
     DisplayLEDClear(); //先清屏
     DisplayLEDWelcom(); //发送boot....
@@ -145,11 +166,11 @@ int main(int argc, char *argv[])
     OpenUart(UART0, &ttyS0FD);//ttyS0接口接收码牌机过来的数据
     InitUart(ttyS0FD, B9600);
     // MSG ttyS0_MSG;
-    ttyS0_MSG.fd = ttyS0FD;
-    ttyS0_ackMSG.fd = ttyS0FD;
-    ttyS0_verMSG.fd = ttyS0FD;
-    ttyS0_initMSG.fd = ttyS0FD;
-    memcpy(&ttyS0_copy, &ttyS0_MSG, sizeof(MSG)); //复制生成一个ttyS0副本，方便后续模拟键盘数据发送到码牌机
+    ttyS0_MSG->fd = ttyS0FD;
+    ttyS0_ackMSG->fd = ttyS0FD;
+    ttyS0_verMSG->fd = ttyS0FD;
+    ttyS0_initMSG->fd = ttyS0FD;
+    memcpy(ttyS0_copy, ttyS0_MSG, sizeof(MSG)); //复制生成一个ttyS0副本，方便后续模拟键盘数据发送到码牌机
 
     // OpenUart(UART1, &ttyS1FD);//ttyS1接口接收收银机小票数据
     // InitUart(ttyS1FD, B115200);
@@ -159,8 +180,8 @@ int main(int argc, char *argv[])
     OpenUart(UART3, &USBHIDFD); //ttyS3,接USBHID模块
     InitUart(USBHIDFD, B9600);
     // MSG ttyUSBHID;
-    ttyUSBHID_MSG.fd = USBHIDFD; //此结构体保存接收数据
-    USBHIDdat_MSG.fd = USBHIDFD; //此结构体保存发送数据
+    ttyUSBHID_MSG->fd = USBHIDFD; //此结构体保存接收数据
+    USBHIDdat_MSG->fd = USBHIDFD; //此结构体保存发送数据
 
 
     //创建ttyS0接收线程,码牌机过来的数据（版本、TICK、初始化等信息）
@@ -173,7 +194,7 @@ int main(int argc, char *argv[])
         exit(EXIT_FAILURE);
     }
     memset(pttyS0RxBuff, 0, TTYS0RXBUFFSIZE);
-    if( pthread_create(&ttyS0RxThreadID, NULL, TTYS0RxThreadProcess, &ttyS0_MSG) !=0) 
+    if( pthread_create(&ttyS0RxThreadID, NULL, TTYS0RxThreadProcess, ttyS0_MSG) !=0) 
     {
         PrintMesgStr("[ERROR] Create MAPAI device listen thread failed, process terminal!\n");       
         exit(EXIT_FAILURE);
@@ -190,7 +211,7 @@ int main(int argc, char *argv[])
         exit(EXIT_FAILURE);
     }
     memset(pttyUSBRxBuff, 0, TTYUSBRXBUFFSIZE);
-    if( pthread_create(&ttyUSBRxThreadID, NULL, TTYUSBRxThreadProcess, &ttyUSB_MSG) !=0) 
+    if( pthread_create(&ttyUSBRxThreadID, NULL, TTYUSBRxThreadProcess, ttyUSB_MSG) !=0) 
     {
         PrintMesgStr("[ERROR] Create KEYBOARD device  listen thread failed! process terminal!\n");       
         exit(EXIT_FAILURE);
@@ -232,7 +253,7 @@ int main(int argc, char *argv[])
         exit(EXIT_FAILURE);
     }
     memset(pttyUSBHIDRxBuff, 0, USBHIDBUFFSIZE);
-    if( pthread_create(&USBHIDRxThreadID, NULL, USBHIDRxThreadProcess, &ttyUSBHID_MSG) !=0) 
+    if( pthread_create(&USBHIDRxThreadID, NULL, USBHIDRxThreadProcess, ttyUSBHID_MSG) !=0) 
     {
         PrintMesgStr("[ERROR] Create USB HID device  listen thread failed! process terminal!\n");  
         PrintMesgStr("[ERROR] %s\n", strerror(errno));     
@@ -240,17 +261,17 @@ int main(int argc, char *argv[])
     }
     PrintMesgStr("[NOTICE] Create USB HID device listen thread succesfully!\n");
     PrintMesgStr("[NOTICE] Reset USB HID module ...\n");
-    GenerateUSBHIDResetMsg(&USBHIDdat_MSG); //软件复位USB HID
-    USBHIDtransferDat(&USBHIDdat_MSG);
+    GenerateUSBHIDResetMsg(USBHIDdat_MSG); //软件复位USB HID
+    USBHIDtransferDat(USBHIDdat_MSG);
     sleep(2);
     PrintMesgStr("[NOTICE] Check USB HID module status, wait respond!\n");
     // do
     // {
-        GenerateUSBHIDCmdGetInfoMsg(&USBHIDdat_MSG); //获取USB HID 芯片版本、状态等信息
-        USBHIDtransferDat(&USBHIDdat_MSG);
+        GenerateUSBHIDCmdGetInfoMsg(USBHIDdat_MSG); //获取USB HID 芯片版本、状态等信息
+        USBHIDtransferDat(USBHIDdat_MSG);
         sleep(3);
-        if(ttyUSBHID_MSG.buff[6] == 0) PrintMesgStr("[NOTICE] USB HID: NOT CONNECT, skip ...\n");
-        if(ttyUSBHID_MSG.buff[6] == 1) PrintMesgStr("[NOTICE] USB HID: CONNECT OK!\n");
+        if(ttyUSBHID_MSG->buff[6] == 0) PrintMesgStr("[NOTICE] USB HID: NOT CONNECT, skip ...\n");
+        if(ttyUSBHID_MSG->buff[6] == 1) PrintMesgStr("[NOTICE] USB HID: CONNECT OK!\n");
 
         
     // } while (ttyUSBHID.buff[6] == 0);
@@ -386,16 +407,16 @@ int main(int argc, char *argv[])
                 task = 0;
                 taskCount[1]++; 
                 if(taskCount[1] == TASKCOUNTMAXVALUE) taskCount[1] = 0xff;//计数到指定值后，置0XFF，计数值不能为0xff
-                if((ttyS0_repeatMSG.len > 0) && (stepRepeatMSGCount < stepRepeatMSGCountMAX))
+                if((ttyS0_repeatMSG->len > 0) && (stepRepeatMSGCount < stepRepeatMSGCountMAX))
                 { //重复  ,在收到码牌机DEVINFO信息时，将ttyS0_repeatMSG清零，等待TICK信号后，重新开始
                     stepRepeatMSGCount++;
                     PrintDebugMesgStr("linux ------- mapai [Repeate TICK]\n");
-                    TTYtransferDat(&ttyS0_repeatMSG); //重复发送ASK数据
+                    TTYtransferDat(ttyS0_repeatMSG); //重复发送ASK数据
                 }
                 else
                     {
                         stepRepeatMSGCount = 0;
-                        memset(&ttyS0_repeatMSG, 0, sizeof(MSG)); //清空ttyS0_repeatMSG信息
+                        memset(ttyS0_repeatMSG, 0, sizeof(MSG)); //清空ttyS0_repeatMSG信息
                     }
                 break;
 

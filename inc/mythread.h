@@ -43,7 +43,7 @@ extern pthread_t ttyUSBRxThreadID;
 extern pthread_t ttyS1RxThreadID;
 extern pthread_t ttyS0RxThreadID; 
 extern pthread_t fileModifyThreadID;
-extern MSG ttyS0_copy;
+
 #define THREADMAXNUM 5
 #define THREADALLLIVESTATUS 0x3f
 extern pthread_t threadID[THREADMAXNUM];

@@ -36,6 +36,17 @@ void SigProcHandlerClean(int sig)
     PrintMesgStr("[NOTICE] Free malloc memory ptel ... done\n");
     free(pBillinfo);
     PrintMesgStr("[NOTICE] Free malloc memory pBillinfo ... done\n");
+    free(ttyS0_copy);
+    free(ttyS0_verMSG);
+    free(ttyS0_initMSG);
+    free(ttyS0_ackMSG);
+    free(USBHIDdat_MSG);
+    free(ttyS0_repeatMSG);
+    free(socket_MSG);
+    free(ttyUSB_MSG);
+    free(ttyS0_MSG);
+    free(ttyUSBHID_MSG);
+    PrintMesgStr("[NOTICE] Free MSG struct ... done\n");
     PrintMesgStr("[NOTICE] Memory was free Done\n");
 
     SQLite3Close(g_sqlite);// 关闭数据库
@@ -78,7 +89,7 @@ void SigProcHandlerAlarm(int sig)
     if(alarmtt < 1) //重复发送会员信息，激活码牌机，超2次停止，认为码牌关机
     {    
         PrintMesgStr("[WARNING] linux ------- mapai Loss tick signal %d times\n", alarmtt+1);
-        TransferMembers(&USBHIDdat_MSG, GetMemberOrder());//发送会员信息，以激活码牌机响应
+        TransferMembers(USBHIDdat_MSG, GetMemberOrder());//发送会员信息，以激活码牌机响应
         PrintMesgStr("[WARNING]linux ------- mapai Ttransfer member message to active mapai with USBHID\n");
         alarm(3); //开启3秒后再次提醒，一直重复
         pthread_mutex_lock(&mtxValueCount);

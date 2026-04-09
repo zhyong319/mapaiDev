@@ -23,12 +23,16 @@
 #include "mysocket.h"
 
 #define stepRepeatMSGCountMAX 1
-extern MSG ttyS0_verMSG; //保存生成的版本回复信息
-extern MSG ttyS0_initMSG; //保存生成的初始化回复信息
-extern MSG ttyS0_ackMSG; //保存生成的间巡回复信息
-extern MSG USBHIDdat_MSG; //保存usbhid要发送的信息
-extern MSG ttyS0_repeatMSG;//保存回复码牌机响应的数据，在主程序中调用
-extern MSG socket_MSG; // 保存网络接口发过来的数据，fd=clinet端， linux主机在网络通讯中是server,收银机是client
+extern MSG* ttyS0_copy;
+extern MSG* ttyS0_verMSG; //保存生成的版本回复信息
+extern MSG* ttyS0_initMSG; //保存生成的初始化回复信息
+extern MSG* ttyS0_ackMSG; //保存生成的间巡回复信息
+extern MSG* USBHIDdat_MSG; //保存usbhid要发送的信息
+extern MSG* ttyS0_repeatMSG;//保存回复码牌机响应的数据，在主程序中调用
+extern MSG* socket_MSG; // 保存网络接口发过来的数据，fd=clinet端， linux主机在网络通讯中是server,收银机是client
+extern MSG* ttyS0_MSG;
+extern MSG* ttyUSB_MSG;
+extern MSG* ttyUSBHID_MSG;
 extern YANINFO *pyaninfo;//指向烟结构体的指针
 extern size_t quantity; //保存卷烟数据导入时的条码总数
 extern TEL *ptel; //定义指向电话号码二维数组的指针

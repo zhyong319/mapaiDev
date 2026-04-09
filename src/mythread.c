@@ -78,332 +78,6 @@ void WaitMapaiReady()
     PrintMesgStr("[ERROR] timeout, skip Wait Mapai Ready, check mapai is working\n");//超时退出 
 }
 
-// void* TTYS1RxThreadProcess(void *msg)  //子线程，接收收银机过来的小票数据
-// { 
-//     threadID[3] = pthread_self();
-//     MSG *pmsg = (MSG*)msg;
-//     if((pmsg->fd) <0)
-//     {
-//         PrintMesgStr("[ERROR] %s: %d=>err: fd value has invalid\n", __FILE__, __LINE__);
-//         PrintMesgStr("[ERROR] RX Thread (aobo --> linux) has a error, terminal!\n");
-//         return 0;
-//     }
-//    PrintMesgStr("ttyS1 child thread running...\n");
-//     uint8_t ttyBitDat = 0;
-//     uint16_t ttyDatCount = 0;
-//     uint8_t stepStatus = 0;
-//     int8_t readFlag = 0;
-//     while(1)
-//     {
-//         if(ttyDatCount >=TTYS1RXBUFFSIZE) 
-//         {
-//             stepStatus = 0; //超出缓冲区
-//             PrintMesgStr("[ERROR] %s:%d ttyDatCount point overflow from aobo dev!\n", __func__, __LINE__);
-//            // break;
-//         }
-//         switch(stepStatus)
-//         {
-//             case 0: //初始化变量
-//                 memset(pttyS1RxBuff, 0, TTYS1RXBUFFSIZE);
-//                 ttyDatCount = 0;
-//                 ttyBitDat = 0;
-//                 readFlag = 0;
-//                 stepStatus = 1; 
-//                 break;
-            
-//             case 1://开始接收数据
-//                 readFlag = read(pmsg->fd, &ttyBitDat, 1);
-//                 if (readFlag <0) 
-//                 {//接收数据出错，read函数返回错误，直接重置，重新等待数据开始
-//                     PrintMesgStr("[ERROR] Read error! ttyS1\n");
-//                     PrintMesgStr("[ERROR] checksum error data from main AOBO.\n");
-//                     stepStatus = 0;
-//                     break;
-//                 }
-     
-//                 *(pttyS1RxBuff+ttyDatCount) = ttyBitDat;
-//                 if(ttyDatCount >= 2) //收到3个字符以上
-//                 {
-//                    if((*(pttyS1RxBuff+ttyDatCount) == 0x0A) && (*(pttyS1RxBuff+ttyDatCount-1) == 0x0A) && (*(pttyS1RxBuff+ttyDatCount-2) == 0x0A)) 
-//                    { //接收到前三个字符为0x0a 0x0a 0x0a，重置，重新开始接收
-//                         stepStatus =2;
-//                         break;
-//                    }
-//                 }
-//                 ttyDatCount++;     
-//                 break;
-//             case 2: //数据接收结束后处理
-//                 stepStatus = 0;
-//                 pmsg->len = ttyDatCount;
-//                 char mysqlWriteFailed = 0; //mysql读写失败的标志，1 = 失败   0=成功
-//                 const char startStr[] = "BEGIN;";
-//                 const char commitStr[] = "COMMIT;";
-//                 const char cancelStr[] = "ROLLBACK;";
-//                 pthread_mutex_lock(&mtxValueCount);
-//                 isCashMode = 1;
-//                 isTrasferMode = 1;
-//                 pthread_mutex_unlock(&mtxValueCount);
-//                 // CP pttyS1RxBuff的数据到 pmsg->buff
-//                 for(uint16_t ii=0; ii<pmsg->len; ii++)
-//                 {
-//                     pmsg->buff[ii] = *(pttyS1RxBuff+ii);
-//                 }
-//                 if(IsReturnBill(pttyS1RxBuff) == 1) //数据是退货单
-//                 {//退货单处理  
-//                     // //1、先按条码和金额进行数据库查找，找到匹配的，删除
-//                      //开始mysql删除事务
-//                     PrintDebugMesgStr("[NOTICE] linux ------- aobo Bill type: [ Return Order ]\n");
-//                     pBillinfo->totalItem = AnalysisBill(pttyS1RxBuff,pBillinfo); //解析小票中的数据
-//                     pBillinfo->totalPrice = GetBillTotalPrice(pttyS1RxBuff);//获取小票中总金额的数据
-//                     PrintMesgStr("[NOTICE] SQLite3 start delete...\n");
-//                     if(sqlite3_exec(g_sqlite, startStr, NULL, 0, &g_errMsgPtr) != SQLITE_OK)
-//                     {
-//                         PrintMesgStr("[ERROR] SQLite3 start transaction has a error, code: %s\n", g_errMsgPtr);
-//                         mysqlWriteFailed = 1; //置位错误标志
-//                     }
-//                     else 
-//                     {
-//                         mysqlWriteFailed = 0; //清零错误标志
-//                     }
-//                     int ret = 0;
-//                     sqlite3_stmt* stmtDelete;
-//                     const char* deletetStr = "DELETE FROM bill WHERE ean13 = ? AND price BETWEEN ? AND ? AND subtotal BETWEEN ? AND ? order by sn desc limit 1;";
-//                     ret = sqlite3_prepare_v2(g_sqlite, deletetStr, -1, &stmtDelete, NULL);
-//                     if(ret != SQLITE_OK)
-//                     {
-//                         PrintMesgStr("[ERROR] SQLite3 prepare failed, code: %s\n", g_errMsgPtr);
-//                         mysqlWriteFailed = 1;
-//                     }
-                    
-//                     for(uint16_t ii=0; ii<pBillinfo->totalItem; ii++) //循环读取小票的所有条目，匹配，数据库删除
-//                     {   
-//                         double priceMin = pBillinfo->itemInfo[ii].price - 0.001;
-//                         double priceMax = pBillinfo->itemInfo[ii].price + 0.001;
-//                         double subtotalMin = pBillinfo->itemInfo[ii].subTotal - 0.001;
-//                         double subtotalMax = pBillinfo->itemInfo[ii].subTotal + 0.001;
-//                         // printf("ean13: %s, priceMin: %f, priceMax: %f, subtotalMin: %f, subtotalMax: %f",pBillinfo->itemInfo[ii].ean13Code, priceMin, priceMax, subtotalMin, subtotalMax);
-//                         if(!mysqlWriteFailed) //开始事务无错误时
-//                         { 
-//                            if(ret == SQLITE_OK)
-//                            { //邦定SQL命令的参数
-//                                 int retbind = 0;
-//                                 uint8_t bitBindFlag = 0;
-//                                 // PrintMesgStr("正在邦定删除参数\n");
-//                                 retbind = sqlite3_bind_text(stmtDelete, 1, (char*)pBillinfo->itemInfo[ii].ean13Code, -1, SQLITE_STATIC);
-//                                 if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-//                                 retbind = sqlite3_bind_double(stmtDelete, 2, priceMin);
-//                                 if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-//                                 retbind = sqlite3_bind_double(stmtDelete, 3, priceMax);
-//                                 if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-//                                 retbind = sqlite3_bind_double(stmtDelete, 4, subtotalMin);
-//                                 if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-//                                 retbind = sqlite3_bind_double(stmtDelete, 5, subtotalMax);
-//                                 if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-//                                 if(bitBindFlag > 0) 
-//                                 {
-//                                     mysqlWriteFailed = 1; //邦定时有一位报错，则置位
-//                                     PrintMesgStr("[ERROR] SQLite3 bind has a error\n");
-//                                 }
-//                             }
-//                             else 
-//                            {
-//                                 mysqlWriteFailed = 1; // 置位失败标志
-//                             }
-//                             if(!mysqlWriteFailed)
-//                             {
-//                                 ret = sqlite3_step(stmtDelete); //执行SQL
-//                                 if(ret != SQLITE_DONE) 
-//                                 {
-//                                     PrintMesgStr("[ERROR] SQLite3 excute delete failed, code:%s\n", sqlite3_errmsg(g_sqlite));
-//                                     mysqlWriteFailed = 1;
-//                                 }
-//                                 int16_t effectRows = sqlite3_changes(g_sqlite);
-//                                 if( effectRows > 0) //有匹配数据删除
-//                                     {
-//                                         PrintMesgStr("[SUCCESS] SQLite3 Effect rows: %d, %s, %s\n", effectRows, gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].nameStr, name_utf8_buff), pBillinfo->itemInfo[ii].ean13Code);
-                                        
-//                                     }
-//                                     else
-//                                     {
-//                                         PrintMesgStr("[WARNING] SQLite3 No match\n");
-//                                     }
-//                                 if(!mysqlWriteFailed) 
-//                                 {
-//                                     ret = sqlite3_reset(stmtDelete); //重置
-//                                     if(ret != SQLITE_OK) 
-//                                     {
-//                                         PrintMesgStr("[ERROR] SQLite3 reset failed, code:%s\n", sqlite3_errmsg(g_sqlite));
-//                                         mysqlWriteFailed = 1;
-//                                     }
-//                                 }
-//                             }
-//                         } 
-//                         else break; //跳出for循环                     
-//                     } //for 循环结束
-//                     ret = sqlite3_finalize(stmtDelete); //释放SQL对象
-//                     if(ret != SQLITE_OK) 
-//                     {
-//                         PrintMesgStr("[ERROR] SQLite3 finalize failed, code: %s\n", sqlite3_errmsg(g_sqlite));
-//                         mysqlWriteFailed = 1;
-//                     }
-//                     PrintMesgStr("[NOTICE] SQLite3 start delete...done\n");
-//                     if(mysqlWriteFailed) //如果失败标志置位
-//                     { 
-//                         sqlite3_exec(g_sqlite, cancelStr, NULL, 0, &g_errMsgPtr);//取消事务
-//                         PrintMesgStr("[WARNING] Delete all data to SQLite3: [ ROLLBACK ] \n");
-                                    
-//                     }
-//                     else
-//                     {
-//                         sqlite3_exec(g_sqlite, commitStr, NULL, 0, &g_errMsgPtr);  //提交事务 
-//                         PrintMesgStr("[SUCCESS] Delete all data to SQLite3: [ COMMIT ]\n");     
-//                     }
-//                 }
-//                 else
-//                 { //正常销售单处理 
-//                     //1、解析小票数据，
-//                     //2、按小票内容进行匹配，写入数据库
-                    
-//                     PrintMesgStr("[NOTICE] linux ------- aobo Bill type: [ Sale Order ]\n");
-//                     memset(pBillinfo, 0, sizeof(BILLINFO)); //更新数据前清空billinfo结构体数据
-//                     pBillinfo->totalItem = AnalysisBill(pttyS1RxBuff,pBillinfo);
-//                     pBillinfo->totalPrice = GetBillTotalPrice(pttyS1RxBuff);    
-//                     DisplayLEDClear(); //键盘LED屏清屏
-//                     alarm(0); //关闭定时巡问超时         
-//                     //打印小票内容，勿删此代码               
-//                     PrintMesgStr("[NOTICE] linux <<<<<<< aobo Bill data rx len: %d bytes\n", ttyDatCount);
-//                     PrintMesgStr("[NOTICE] linux >>>>>>> mapai Bill data transfer Start ...\n");
-//                     CacelRepeateTrsfer();
-//                     uint16_t machItem =  MatchEAN13CODE(pBillinfo, pyaninfo); //匹配条码，并向码牌机传输数据
-//                     DisplayTotalCash(pBillinfo->totalPrice); //让键盘显示屏显示小票总金额
-//                     PrintMesgStr("[NOTICE] linux ------- mapai Bill data transfer done\n");
-//                     PrintMesgStr("%-s", " Bill Content\n");
-//                     printf("%-s\n", "=========================================================");
-//                     printf("%-14s\t%-s%-11s\t\t\t\n", "  Bill SN:", "| ", pBillinfo->billSN);
-//                     printf("%-14s\t%-s%-11d\t\t\t\t\n", "  Total Item:", "| ", pBillinfo->totalItem);
-//                     printf("%-14s\t%-s%-8.2f\t\t\t\t\n","  Total Price:", "| ", pBillinfo->totalPrice);
-//                     printf("%-14s\t%-s%-11d\t\t\t\t\n", "  Match Item:", "| ", machItem);
-//                     printf("%-14s\t%-s%-11d\t\t\t\t\n", "  RX bytes:", "| ", ttyDatCount);
-//                     printf("%-s\n", "=========================================================");
-//                     for(uint16_t ii=0; ii<pBillinfo->totalItem; ii++) //循环打印表头及表单
-//                     {
-//                         //循环打印信息
-//                         printf("%-s%-2d\t%-s%-2d\t%-s%-7.2f\n", "  SerialNum: ", pBillinfo->itemInfo[ii].serialNum, "Quantity: ", pBillinfo->itemInfo[ii].quantity, "Subtotal: ", pBillinfo->itemInfo[ii].subTotal);
-//                         printf("%-s%-13s\n", "  EAN13Code: ", pBillinfo->itemInfo[ii].ean13Code);
-//                         printf("%-s%-13s\n", "  Name(GB2312): ", gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].nameStr, name_utf8_buff));
-//                         printf("%-s%-13s\n", "  Contex(GB2312): ", gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].contex, contex_utf8_buff));
-//                         if((ii+1) == pBillinfo->totalItem) printf("%-s\n", "=========================================================");
-//                         else printf("%-s\n", "---------------------------------------------------------");
-//                     }
-//                     fflush(stdout); //强制刷新日志
-                   
-//                     //开始mysql写入事务
-//                     PrintMesgStr("[NOTICE] SQLite3 start write...\n");
-//                     if(sqlite3_exec(g_sqlite, startStr, NULL, 0, &g_errMsgPtr) != SQLITE_OK)
-//                     {
-//                         PrintMesgStr("[ERROR] SQLite3 start transaction has a error, code: %s\n", g_errMsgPtr);
-//                         mysqlWriteFailed = 1; //置位错误标志
-//                     }
-//                     else 
-//                     {
-//                         mysqlWriteFailed = 0; //清零错误标志
-//                     }
-//                     int ret = 0;
-//                     sqlite3_stmt* stmtInsert;
-//                     const char* insertStr = "INSERT INTO bill (rxbyte, id, name, contex, ean13, quantity, price, subtotal, createtime) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'));";
-//                     ret = sqlite3_prepare_v2(g_sqlite, insertStr, -1, &stmtInsert, NULL);
-//                     if(ret != SQLITE_OK)
-//                     {
-//                         PrintMesgStr("[ERROR] SQLite3 prepare failed, code: %s\n", sqlite3_errmsg(g_sqlite));
-//                         mysqlWriteFailed = 1;
-//                     }
-//                     for(uint16_t ii=0; ii<pBillinfo->totalItem; ii++)
-//                     {   //写入SQLITE3数据库
-//                         if(!mysqlWriteFailed) //开始事务无错误时
-//                         { 
-//                            if(ret == SQLITE_OK)
-//                            { //邦定SQL命令的参数
-//                                 int retbind = 0;
-//                                 uint8_t bitBindFlag = 0;
-//                                 retbind = sqlite3_bind_int(stmtInsert, 1, ttyDatCount);
-//                                 if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-//                                 retbind = sqlite3_bind_text(stmtInsert, 2, (char*)pBillinfo->billSN, -1, SQLITE_STATIC);
-//                                 if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-//                                 retbind = sqlite3_bind_text(stmtInsert, 3, (char*)gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].nameStr, name_utf8_buff), -1, SQLITE_STATIC);
-//                                 if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-//                                 retbind = sqlite3_bind_text(stmtInsert, 4, (char*)gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].contex, contex_utf8_buff), -1, SQLITE_STATIC);
-//                                 if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-//                                 retbind = sqlite3_bind_text(stmtInsert, 5, (char*)pBillinfo->itemInfo[ii].ean13Code, -1, SQLITE_STATIC);
-//                                 if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-//                                 retbind = sqlite3_bind_int(stmtInsert, 6, pBillinfo->itemInfo[ii].quantity);
-//                                 if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-//                                 retbind = sqlite3_bind_double(stmtInsert, 7, pBillinfo->itemInfo[ii].price);
-//                                 if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-//                                 retbind = sqlite3_bind_double(stmtInsert, 8, pBillinfo->itemInfo[ii].subTotal);
-//                                 if(bitBindFlag > 0) 
-//                                 {
-//                                     mysqlWriteFailed = 1; //邦定时有一位报错，则置位
-//                                     PrintMesgStr("[ERROR] SQLite3 bind has a error\n");
-//                                 }
-//                            }
-//                            else 
-//                            {
-//                                 mysqlWriteFailed = 1; // 置位失败标志
-//                             }
-//                             if(!mysqlWriteFailed)
-//                             {
-//                                 ret = sqlite3_step(stmtInsert); //执行SQL
-//                                 if(ret != SQLITE_DONE) 
-//                                 {
-//                                     PrintMesgStr("SQLite3 excute failed, code:%s\n", sqlite3_errmsg(g_sqlite));
-//                                     mysqlWriteFailed = 1;
-//                                 }
-//                                 ret = sqlite3_reset(stmtInsert); //重置
-//                                 if(ret != SQLITE_OK) 
-//                                 {
-//                                     PrintMesgStr("SQLite3 reset failed, code:%s\n", sqlite3_errmsg(g_sqlite));
-//                                     mysqlWriteFailed = 1;
-//                                 }
-//                             }
-//                         }
-//                         else break; //跳出FOR循环                       
-//                     } //for 循环结束
-//                     ret = sqlite3_finalize(stmtInsert); //释放SQL对象
-//                     if(ret != SQLITE_OK) 
-//                     {
-//                         PrintMesgStr("[ERROR] SQLite3 finalize failed, code: %s\n", sqlite3_errmsg(g_sqlite));
-//                         mysqlWriteFailed = 1;
-//                     }
-//                     PrintMesgStr("[NOTICE] SQLite3 start write...done\n");
-//                     if(mysqlWriteFailed) //如果失败标志置位
-//                     { 
-//                         sqlite3_exec(g_sqlite, cancelStr, NULL, 0, &g_errMsgPtr);//取消事务
-//                         PrintMesgStr("[WARNING] Insert all data to SQLite3: [ ROLLBACK ]\n");
-                                    
-//                     }
-//                     else
-//                     {
-//                         sqlite3_exec(g_sqlite, commitStr, NULL, 0, &g_errMsgPtr);  //提交事务 
-//                         PrintMesgStr("[SUCCESS] Insert all data to SQLite3: [ COMMIT ]\n");     
-//                     }
-                      
-//                 }
-//                 pthread_mutex_lock(&mtxValueCount);
-//                 isTrasferMode = 0; //正在向码牌机传输数据标志位清零
-//                 pthread_mutex_unlock(&mtxValueCount);
-//                 //CASE 2代码处理结束
-//                 break;
-            
-//             default:
-//                 stepStatus = 0;
-//                 break;
-
-//         }
-//     } // while end
-//     PrintMesgStr("[ERROR] RX Thread (aobo --> linux) has a error, process was terminaled!\n");
-//     return msg;
-// }
-
 /*
 //子线程，接码牌机过来数据
 */
@@ -544,27 +218,27 @@ void* TTYS0RxThreadProcess(void *msg)
                         case 0x1A: //上电获取版本信息，设备信息等
                             CacelRepeateTrsfer();    
                             UpdateMapaiStatus(mapaiCommand.mode, &mapaiStatus);      
-                            memset(&ttyS0_repeatMSG, 0, sizeof(MSG)); 
-                            GenerateVersionMsg(&ttyS0_verMSG);  
+                            memset(ttyS0_repeatMSG, 0, sizeof(MSG)); 
+                            GenerateVersionMsg(ttyS0_verMSG);  
                             usleep(5000);
-                            TTYtransferDatWithout(&ttyS0_verMSG);
+                            TTYtransferDatWithout(ttyS0_verMSG);
                             break;
                         
                         case 0x1C: //RESET
                             CacelRepeateTrsfer();
                             UpdateMapaiStatus(mapaiCommand.mode, &mapaiStatus);                          
-                            memset(&ttyS0_repeatMSG, 0, sizeof(MSG)); 
-                            GenerateInitMsg(&ttyS0_initMSG);   
+                            memset(ttyS0_repeatMSG, 0, sizeof(MSG)); 
+                            GenerateInitMsg(ttyS0_initMSG);   
                             usleep(5000);                         
-                            TTYtransferDatWithout(&ttyS0_initMSG);                        
+                            TTYtransferDatWithout(ttyS0_initMSG);                        
                             break;
                         
                         case 0x16: //巡问TICK信号           
-                            GeneratePeriodResponseMsg(&ttyS0_ackMSG); //生成数据 
+                            GeneratePeriodResponseMsg(ttyS0_ackMSG); //生成数据 
                             usleep(5000);                         
-                            TTYtransferDat(&ttyS0_ackMSG);
+                            TTYtransferDat(ttyS0_ackMSG);
                             //复制ttyS0_askMSG结构体，在主程序中，每隔1秒创建一个线程再次回复
-                            memcpy(&ttyS0_repeatMSG, &ttyS0_ackMSG, sizeof(MSG));
+                            memcpy(ttyS0_repeatMSG, ttyS0_ackMSG, sizeof(MSG));
                             alarm(10); //10秒后，无再次巡问，则发送会员号码激活码牌
                             pthread_mutex_lock(&mtxDisStatus);
                             if(g_funMode == 2)  //处于显示--------状态时
@@ -885,24 +559,24 @@ void* TTYUSBRxThreadProcess(void *msg)
                         pthread_mutex_unlock(&mtxValueCount);
                         if((keyCommand.dat[4] == 0x01) && (isTrasferModeCopy == 0)) //小键盘有键按下
                         {
-                            GenerateKeyPressMsg(&ttyS0_copy, keyCommand.dat[5]); //keyCommand.dat[5]键值
-                            TTYtransferDat(&ttyS0_copy);
+                            GenerateKeyPressMsg(ttyS0_copy, keyCommand.dat[5]); //keyCommand.dat[5]键值
+                            TTYtransferDat(ttyS0_copy);
                         }
                     
                         if((keyCommand.dat[4] == 0x00) && (isTrasferModeCopy == 0)) //按键释放且主机向码牌机数据传输完成时才
                         {
-                            GenerateKeyReleaseMsg(&ttyS0_copy, keyCommand.dat[5]);
-                            TTYtransferDat(&ttyS0_copy);
+                            GenerateKeyReleaseMsg(ttyS0_copy, keyCommand.dat[5]);
+                            TTYtransferDat(ttyS0_copy);
                             if(keyCommand.dat[5] == KEY_MEMBER) //如果是会员键
                             {
                                 SetMemberOrderForward();
-                                TransferMembers(&USBHIDdat_MSG, GetMemberOrder());
+                                TransferMembers(USBHIDdat_MSG, GetMemberOrder());
                                 
                             }
                             if(keyCommand.dat[5] == KEY_WORK) //如果是交班键
                             {
                                 SetMemberOrderBack();
-                                TransferMembers(&USBHIDdat_MSG, GetMemberOrder());
+                                TransferMembers(USBHIDdat_MSG, GetMemberOrder());
                             }
                             if(keyCommand.dat[5] == KEY_CASH) //如果是现金键
                             {

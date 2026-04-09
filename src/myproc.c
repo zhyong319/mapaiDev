@@ -1274,10 +1274,10 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
                     for(uint8_t loop=0; loop<13; loop++)
                     {//将匹配的条码写入新的MSG结构体中，等待通过USBHID发送
                         if(((pbill->itemInfo)+billItem)->ean13Code[loop] == '\0') break; //条码小于13位时，提前结束循环
-                        TransferUSBHIDKey(&USBHIDdat_MSG, ((pbill->itemInfo)+billItem)->ean13Code[loop]);                   
+                        TransferUSBHIDKey(USBHIDdat_MSG, ((pbill->itemInfo)+billItem)->ean13Code[loop]);                   
                     }                
                      
-                    TransferUSBHIDKey(&USBHIDdat_MSG, USBHIDKEY_CONFIRM);
+                    TransferUSBHIDKey(USBHIDdat_MSG, USBHIDKEY_CONFIRM);
                     yantotalPrice += atof((const char*)((pyaninfo+yanItem))->price); //对烟的条码金额进行累加
                 }while(itemCount > 0);
             }
@@ -1290,16 +1290,17 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
     if(machItem == 0)
     {//如果没有通过USB HID发送的数据，先通过USB HID发送数据000，以激活码牌机响应     
         PrintMesgStr("[NOTICE] linux >>>>>>> mapai Transfer active data to mapai ...\n");
-        MSG activeMsg;
-        activeMsg.fd = USBHIDFD;
+        MSG* activeMsg = (MSG*)malloc(sizeof(MSG));
+        if(activeMsg == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
+        activeMsg->fd = USBHIDFD;
         for(uint16_t loopCount=0; loopCount<3; loopCount++) 
         { //在模拟键盘发送其他金额含小数点时，先用USB的模式发送000并回车，激活码牌机
-            TransferUSBHIDKey(&activeMsg, USBHIDKEY_0);
+            TransferUSBHIDKey(activeMsg, USBHIDKEY_0);
             usleep(15000);
         }  
-        TransferUSBHIDKey(&activeMsg, USBHIDKEY_CONFIRM);  
+        TransferUSBHIDKey(activeMsg, USBHIDKEY_CONFIRM);  
         usleep(50000); //延时不可缺少  
-     
+        free(activeMsg);
         PrintMesgStr("[NOTICE] linux ------- mapai transfer active data to mapai done\n");   
     }
     PrintMesgStr("[NOTICE] linux >>>>>>> mapai transfer cash (%.2f) data to mapai ...\n", othertotalPrice);
@@ -1309,54 +1310,61 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
         int loopMod = 0; //对金额中进行判断有多少个999，因码牌机最大支持单笔999元交易
         loopMod = ((int)othertotalPrice) / 999; //当前其他金额中，有多少个999金额
         othertotalPrice = othertotalPrice - (loopMod * 999); //得到减去多个999后的金额
-        MSG pre999MSG;
-        pre999MSG.fd = USBHIDFD;
+        MSG* pre999MSG = (MSG*)malloc(sizeof(MSG));
+        if(pre999MSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
+        pre999MSG->fd = USBHIDFD;
         PrintMesgStr("[NOTICE] linux ------- mapai process splitting the othertotalPrice ...\n");
         while(loopMod--)
         {
             for(uint16_t loopCount=0; loopCount<3; loopCount++)
             {
-                TransferUSBHIDKey(&pre999MSG, USBHIDKEY_9); 
+                TransferUSBHIDKey(pre999MSG, USBHIDKEY_9); 
                 usleep(15000);
             }
-            TransferUSBHIDKey(&pre999MSG, USBHIDKEY_CONFIRM);  //确认 
+            TransferUSBHIDKey(pre999MSG, USBHIDKEY_CONFIRM);  //确认 
             usleep(50000); //延时不可缺少 
         }
+        free(pre999MSG);
         PrintMesgStr("[NOTICE] linux ------- mapai process splitting the othertotalPrice done\n");
     }
     if(othertotalPrice > 0)
     {    
         //发送其他金额数据
         PrintMesgStr("[notice] othertotalPrice: %f\n", othertotalPrice);
-        MSG ttyS0_tmp;
-        MSG ttyS0_dat;
-        ttyS0_dat.fd = ttyS0FD;
-        ttyS0_tmp.fd = ttyS0FD;
-        ttyS0_dat.len = sprintf((char*)ttyS0_dat.buff, "%.2f", othertotalPrice);
-        ttyS0_tmp.len = ttyS0_dat.len;
-        for(uint8_t ii=0; ii<ttyS0_dat.len; ii++)
+        MSG* ttyS0_tmp = (MSG*)malloc(sizeof(MSG));
+        if(ttyS0_tmp == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
+        MSG* ttyS0_dat = (MSG*)malloc(sizeof(MSG));
+        if(ttyS0_dat == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
+        ttyS0_dat->fd = ttyS0FD;
+        ttyS0_tmp->fd = ttyS0FD;
+        ttyS0_dat->len = sprintf((char*)ttyS0_dat->buff, "%.2f", othertotalPrice);
+        ttyS0_tmp->len = ttyS0_dat->len;
+        for(uint8_t ii=0; ii<ttyS0_dat->len; ii++)
         {
             // PrintMesgStr("len=%d, \ti=%d,\tdat=%x\n", ttyS0_dat.len, ii, ttyS0_dat.buff[ii]);
             //当小数点后2位是0时，不输出，跳过后面的数据
-            if((ttyS0_dat.buff[ii] == 0x2E) && (ttyS0_dat.buff[ii+1] == 0x30) && (ttyS0_dat.buff[ii+2] == 0x30)) 
+            if((ttyS0_dat->buff[ii] == 0x2E) && (ttyS0_dat->buff[ii+1] == 0x30) && (ttyS0_dat->buff[ii+2] == 0x30)) 
             {
                 PrintMesgStr("[NOTICE] linux ------- mapai Cash data format xx.00\n");
                 break;
             }
-            if((ttyS0_dat.len - 1) == ii)
+            if((ttyS0_dat->len - 1) == ii)
             {
-                if(ttyS0_dat.buff[ii] == 0x30) 
+                if(ttyS0_dat->buff[ii] == 0x30) 
                 {//数据最后一位是0时，跳过，不向码牌机输出
                     PrintMesgStr("[NOTICE] linux ------- mapai Cash data format x.x0\n");
                     break; 
                 }
             }
 
-            TrasferMatchKey(&ttyS0_tmp, ttyS0_dat.buff[ii]);
+            TrasferMatchKey(ttyS0_tmp, ttyS0_dat->buff[ii]);
           
         }
-        TrasferMatchKey(&ttyS0_tmp, KEY_CONFIRM);//按下确认,发送函数中，已有延时
+        TrasferMatchKey(ttyS0_tmp, KEY_CONFIRM);//按下确认,发送函数中，已有延时
+        free(ttyS0_tmp);
+        free(ttyS0_dat);
     } 
+    
     PrintMesgStr("[NOTICE] linux ------- mapai Transfer cash data to mapai done\n");
     return machItem;
 }

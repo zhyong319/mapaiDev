@@ -88,9 +88,9 @@ void SigProcHandlerAlarm(int sig)
     pthread_mutex_unlock(&mtxValueCount);
     if(alarmtt < 1) //重复发送会员信息，激活码牌机，超2次停止，认为码牌关机
     {    
-        PrintMesgStr("[WARNING] linux ------- mapai Loss tick signal %d times\n", alarmtt+1);
-        TransferMembers(USBHIDdat_MSG, GetMemberOrder());//发送会员信息，以激活码牌机响应
-        PrintMesgStr("[WARNING]linux ------- mapai Ttransfer member message to active mapai with USBHID\n");
+        PrintMesgStr("[ERROR] linux ------- mapai Loss tick signal %d times\n", alarmtt+1);
+        // TransferMembers(USBHIDdat_MSG, GetMemberOrder());//发送会员信息，以激活码牌机响应
+        // PrintMesgStr("[WARNING]linux ------- mapai Ttransfer member message to active mapai with USBHID\n");
         alarm(3); //开启3秒后再次提醒，一直重复
         pthread_mutex_lock(&mtxValueCount);
         alarmTime++;

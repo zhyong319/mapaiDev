@@ -21,13 +21,13 @@
 
 #define EVENT_SIZE (sizeof(struct inotify_event))
 #define BUF_LEN    (1024 * (EVENT_SIZE + 16))
-#define MSGBUFFSIZE 5120
+// #define MSGBUFFSIZE 5120
 
-typedef struct __MSG
+typedef struct __MSG //描述一段数据
 {
-    uint8_t buff[MSGBUFFSIZE];
-    int16_t len;
-    int16_t fd;    
+    int16_t fd; //保存设备描述符
+    int16_t len; //保存这段数据的长度
+    uint8_t buff[];  //保存这段数据的长度，柔性数组C99支持   
 }MSG;
 
 struct _MAPAISTATUS

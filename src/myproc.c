@@ -222,7 +222,7 @@ void GenerateVersionMsg(void *msg) //用7步生成 <序号，版本> 数据
     uint16_t iCount = 0; //用于计数，写入数据的长度，写一个数据+1
     while(stepStatus <= 7) //用7步生成 <序号，版本> 数据
     {
-        if(iCount >= MSGBUFFSIZE)
+        if(iCount >= TTYS0RXBUFFSIZE)
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] %s:%d iCount point overflow!\n", __func__, __LINE__);
@@ -318,7 +318,7 @@ void GenerateKeyReplyMsg(void *msg) //用6步生成 <按键响应> 数据
     uint16_t iCount = 0; //用于计数，写入数据的长度，写一个数据+1
     while(stepStatus <= 6) //用 6 步生成 <初始化> 数据
     {
-        if(iCount >= MSGBUFFSIZE)
+        if(iCount >= TTYS0RXBUFFSIZE)
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("%s:%d iCount point overflow!\n", __func__, __LINE__);
@@ -406,7 +406,7 @@ void GenerateInitMsg(void *msg) //用6步生成 <初始化> 数据
     uint16_t iCount = 0; //用于计数，写入数据的长度，写一个数据+1
     while(stepStatus <= 6) //用 6 步生成 <初始化> 数据
     {
-        if(iCount >= MSGBUFFSIZE)
+        if(iCount >= TTYS0RXBUFFSIZE)
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] %s:%d iCount point overflow!\n", __func__, __LINE__);
@@ -492,7 +492,7 @@ void GeneratePeriodResponseMsg(void *msg) //用6步生成 <周期应答> 数据
     uint16_t iCount = 0; //用于计数，写入数据的长度，写一个数据+1
     while(stepStatus <= 6) //用 6 步生成 <初始化> 数据
     {
-        if(iCount >= MSGBUFFSIZE)
+        if(iCount >= TTYS0RXBUFFSIZE)
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] %s:%d iCount point overflow!\n", __func__, __LINE__);
@@ -582,7 +582,7 @@ void GenerateKeyPressMsg(void *msg, uint8_t key) //生成 <按键 按下> 数据
     uint16_t iCount = 0; //用于计数，写入数据的长度，写一个数据+1
     while(stepStatus <= 6) //用 6 步生成 <按键> 数据
     {
-        if(iCount >= MSGBUFFSIZE)
+        if(iCount >= TTYS0RXBUFFSIZE)
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] %s:%d iCount point overflow!\n", __func__, __LINE__);
@@ -670,7 +670,7 @@ void GenerateKeyReleaseMsg(void *msg, uint8_t key) //生成 <按键 松开> 数�
     uint16_t iCount = 0; //用于计数，写入数据的长度，写一个数据+1
     while(stepStatus <= 6) //用 6 步生成 <按键> 数据
     {
-        if(iCount >= MSGBUFFSIZE)
+        if(iCount >= TTYS0RXBUFFSIZE)
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] %s:%d iCount point overflow!\n", __func__, __LINE__);
@@ -757,7 +757,7 @@ uint8_t IsReturnBill(uint8_t *pdat)
     uint8_t isExsit = 0;
     while(stepStatus < 3)
     {
-        if((iCount+7) >=TTYS1RXBUFFSIZE) 
+        if((iCount+7) >=SOCKETBUFFSIZE) 
         {
             break;
         }
@@ -804,7 +804,7 @@ uint16_t GetBillTotalItem(uint8_t *pdat)
   //  PrintMesgStr("GetToalItem running...\n");
     while(stepStatus<4) //5步完成数据检索
     {
-        if(iCount >=TTYS1RXBUFFSIZE) 
+        if(iCount >=SOCKETBUFFSIZE) 
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] %s:%d data scan complete. iCount point overflow!\n", __func__, __LINE__);
@@ -879,7 +879,7 @@ double GetBillTotalPrice(uint8_t *pdat)
    // PrintMesgStr("GetToalItem running...\n");
     while(stepStatus<4) //5步完成数据检索
     {
-        if(iCount >=MSGBUFFSIZE) 
+        if(iCount >=SOCKETBUFFSIZE) 
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] bill data scan complete. total price not found!\n");
@@ -1330,10 +1330,10 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
     if(othertotalPrice > 0)
     {    
         //发送其他金额数据
-        PrintMesgStr("[notice] othertotalPrice: %f\n", othertotalPrice);
-        MSG* ttyS0_tmp = (MSG*)malloc(sizeof(MSG));
+        // PrintMesgStr("[notice] othertotalPrice: %f\n", othertotalPrice);
+        MSG* ttyS0_tmp = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * 64);
         if(ttyS0_tmp == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
-        MSG* ttyS0_dat = (MSG*)malloc(sizeof(MSG));
+        MSG* ttyS0_dat = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * 64);
         if(ttyS0_dat == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
         ttyS0_dat->fd = ttyS0FD;
         ttyS0_tmp->fd = ttyS0FD;
@@ -1542,7 +1542,7 @@ uint16_t AnalysisBill(uint8_t *pdat, BILLINFO *pbill)
     int indexNum = 0; //小票商品的条序号 
     while(stepStatus < 6)
     {
-        if(iCount >=MSGBUFFSIZE) 
+        if(iCount >=SOCKETBUFFSIZE) 
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] bill data scan complete. iCount point overflow! no found!\n");

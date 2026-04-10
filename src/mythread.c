@@ -668,7 +668,7 @@ void* USBHIDRxThreadProcess(void *msg)
     MSG *pmsg = (MSG*)msg;
     if((pmsg->fd) <0)
     {
-        PrintMesgStr("[ERROR] %s: %d=>err: fd value has invalid\n", __FILE__, __LINE__);
+        PrintMesgStr("[ERROR] USBHID fd value has invalid\n");
         PrintMesgStr("[ERROR] RX USBHID Thread  (USBHID --> linux) has a error, terminal!\n");
         return 0;
     }
@@ -677,13 +677,13 @@ void* USBHIDRxThreadProcess(void *msg)
     uint8_t stepStatus = 0;
     int8_t readFlag = 0;
     uint8_t maxDatLen = 0; //记录不同命令模式下数据的长度，默认最小长度，0个字节
-
+    
     while(1)
     {
        if(ttyDatCount >=USBHIDBUFFSIZE) 
         {
             stepStatus = 0; //超出缓冲区
-            PrintMesgStr("[ERROR] ttyDatCount point overflow in USBHID!\n", __func__, __LINE__);
+            PrintMesgStr("[ERROR] USBHIDBUFFSIZE point overflow in USBHID!\n");
            // break;
         }
        switch (stepStatus) //状态机
@@ -782,28 +782,25 @@ void* USBHIDRxThreadProcess(void *msg)
                     break;
                 }
                 *(pttyUSBHIDRxBuff+ttyDatCount) = ttyBitDat;
+                ttyDatCount++;
                 stepStatus = 8;
                 break;
 
             case 8: //对数据进行校验，解析数据
                 uint8_t checksum = 0;
-                for(uint16_t ii=0; ii<ttyDatCount; ii++)
+                for(uint16_t ii=0; ii<ttyDatCount-1; ii++) // -1的目的，除去本身的检验位
                 { //计算除校验位以外的数据进行累加和
                     checksum += *(pttyUSBHIDRxBuff+ii);
+                    
                 }
-
                 if(checksum == *(pttyUSBHIDRxBuff+ttyDatCount)) 
                 {
                     //数据校验正确
                     stepStatus = 0; //置位，重新接收新数据 
-                    pmsg->len = ttyDatCount+1; 
+                    pmsg->len = ttyDatCount;  //长度含了校验位
                     // CP pttyUSBHIDRxBuff的数据到 pmsg->buff
                     memcpy(pmsg->buff, pttyUSBHIDRxBuff, pmsg->len);
-                    // for(uint16_t ii=0; ii<pmsg->len; ii++)
-                    // {
-                    //     pmsg->buff[ii] = *(pttyUSBHIDRxBuff+ii);
-                    // }  
-                    PrintDebugMesgStr("linux <<<<<-- CH9329 [DATA] USB HID, %d bytes: ", pmsg->len);
+                    
                     for(uint16_t ii=0; ii<=pmsg->len; ii++)
                     { 
                         PrintDebugMesgStr("%02x ", *( pmsg->buff+ii));
@@ -989,12 +986,12 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
     uint16_t buffOffset = 0;
     uint8_t stepStatus = 0;
     uint16_t readlen = 0;
-    #define SOCKETBUFFSIZE 128
-    uint8_t socketBuff[SOCKETBUFFSIZE];
+    #define TMPSOCKETBUFFSIZE 64
+    uint8_t socketBuff[TMPSOCKETBUFFSIZE];
     MSG *pmsg = (MSG*)msg;
     while(1)
     {
-        if(buffOffset >=MSGBUFFSIZE)  //传入的是MSG结构体，默认大小 5120 byte
+        if(buffOffset >=SOCKETBUFFSIZE)  //传入的是MSG结构体，默认大小 5120 byte
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] Socket DatCount overflow from aobo dev!\n");
@@ -1003,8 +1000,8 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
         switch(stepStatus)
         {
             case 0: //初始化变量
-                memset(socketBuff, 0, SOCKETBUFFSIZE); //接收read的数据
-                memset(pmsg->buff, 0, MSGBUFFSIZE); //汇总READ的总数据，因不一定一次就能接收完成
+                memset(socketBuff, 0, TMPSOCKETBUFFSIZE); //接收read的数据
+                memset(pmsg->buff, 0, SOCKETBUFFSIZE); //汇总READ的总数据，因不一定一次就能接收完成
                 buffOffset = 0;
                 readlen = 0;
                 pmsg->fd = accept(serverSocket_fd, (struct sockaddr*)&serverSocket_addr, &socketaddrlen);
@@ -1016,7 +1013,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                     break;
                 }else if(pmsg->fd > 0) 
                 {
-                    PrintMesgStr("[notice] Client socket connect\n");
+                    PrintMesgStr("[NOTICE] Client socket connect\n");
                     stepStatus = 1; 
                     break;
                 } else if(pmsg->fd == 0) 
@@ -1027,8 +1024,8 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 }
                 break;
             case 1://开始接收数据
-                // PrintMesgStr("[notice] socket start reading ...\n");
-                readlen = read(pmsg->fd, socketBuff, SOCKETBUFFSIZE);
+                readlen = read(pmsg->fd, socketBuff, TMPSOCKETBUFFSIZE-1);
+                // PrintMesgStr("[notice] read function return: %d\n", readlen);
                 if (readlen <0) 
                 {//接收数据出错，read函数返回错误，直接重置，重新等待数据开始
                     PrintMesgStr("[ERROR] Socket read error, reset new socket\n");
@@ -1049,6 +1046,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                             { //接收到前三个字符为0x0a 0x0a 0x0a，重置，重新开始接收
                                 stepStatus =2;
                                 close(pmsg->fd); //关闭客户端连接的SOCKET
+                                PrintMesgStr("[NOTICE] Socket has valid data");
                                 // PrintMesgStr("[NOTICE] socket will analysis data  \n");
                                 break;
                             }
@@ -1057,7 +1055,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 }
                 else if(readlen == 0)
                 { //接收完成时                   
-                    stepStatus =2;
+                    stepStatus =0;
                     close(pmsg->fd); //关闭客户端连接的SOCKET
                     break;                                                  
                 }    

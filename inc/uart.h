@@ -12,16 +12,16 @@
 #include "mythread.h"
 
 #define UART0 "/dev/ttyS0"
-#define TTYS0RXBUFFSIZE 5120
+#define TTYS0RXBUFFSIZE 64
 
 #define UART1 "/dev/ttyS1"
-#define TTYS1RXBUFFSIZE 5120
+#define SOCKETBUFFSIZE 5120
 
 #define UARTUSB "/dev/ttyUSB0"
-#define TTYUSBRXBUFFSIZE 5120
+#define TTYUSBRXBUFFSIZE 64
 
 #define UART3 "/dev/ttyS3"
-#define USBHIDBUFFSIZE 5120
+#define USBHIDBUFFSIZE 64
 
 extern int16_t ttyS0FD;
 extern int16_t ttyS1FD;

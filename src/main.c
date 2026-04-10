@@ -99,26 +99,26 @@ int main(int argc, char *argv[])
     printf("%s\n", "+-----------------------------------------------+");
 
     //申请内存空间
-    ttyS0_copy = (MSG*)malloc(sizeof(MSG)); //保存键盘发送过来的信息
-    ttyS0_verMSG = (MSG*)malloc(sizeof(MSG)); //保存生成的版本回复信息
-    ttyS0_initMSG = (MSG*)malloc(sizeof(MSG)); //保存生成的初始化回复信息
-    ttyS0_ackMSG = (MSG*)malloc(sizeof(MSG)); //保存生成的间巡回复信息
-    USBHIDdat_MSG = (MSG*)malloc(sizeof(MSG)); //保存usbhid要发送的信息，即模拟键盘生成的数据，通过USB口发往码牌机
-    ttyS0_repeatMSG = (MSG*)malloc(sizeof(MSG));//保存回复码牌机响应的数据，在主程序中调用，多次发送，以防码牌机离线
-    socket_MSG = (MSG*)malloc(sizeof(MSG)); // 保存网络接口发过来的数据，fd=clinet端， linux主机在网络通讯中是server,收银机是client
-    ttyUSB_MSG = (MSG*)malloc(sizeof(MSG));
-    ttyS0_MSG = (MSG*)malloc(sizeof(MSG));
-    ttyUSBHID_MSG = (MSG*)malloc(sizeof(MSG));
-    if(ttyS0_copy == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
-    if(ttyS0_verMSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
-    if(ttyS0_initMSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
-    if(ttyS0_ackMSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
-    if(USBHIDdat_MSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
-    if(ttyS0_repeatMSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
-    if(socket_MSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
-    if(ttyUSB_MSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
-    if(ttyS0_MSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
-    if(ttyUSBHID_MSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
+    ttyS0_copy = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * TTYS0RXBUFFSIZE); //保存键盘发送过来的信息
+    ttyS0_verMSG = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * TTYS0RXBUFFSIZE); //保存生成的版本回复信息
+    ttyS0_initMSG = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * TTYS0RXBUFFSIZE); //保存生成的初始化回复信息
+    ttyS0_ackMSG = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * TTYS0RXBUFFSIZE); //保存生成的间巡回复信息
+    USBHIDdat_MSG = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * USBHIDBUFFSIZE); //保存usbhid要发送的信息，即模拟键盘生成的数据，通过USB口发往码牌机
+    ttyS0_repeatMSG = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * TTYS0RXBUFFSIZE);//保存回复码牌机响应的数据，在主程序中调用，多次发送，以防码牌机离线
+    socket_MSG = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t)* SOCKETBUFFSIZE); // 保存网络接口发过来的数据，fd=clinet端， linux主机在网络通讯中是server,收银机是client
+    ttyUSB_MSG = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * TTYUSBRXBUFFSIZE);
+    ttyS0_MSG = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * TTYS0RXBUFFSIZE);
+    ttyUSBHID_MSG = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * USBHIDBUFFSIZE);
+    if(ttyS0_copy == NULL) {PrintMesgStr("[ERROR] malloc MSG struct failed\n"); return EXIT_FAILURE;}
+    if(ttyS0_verMSG == NULL) {PrintMesgStr("[ERROR] malloc MSG struct failed\n"); return EXIT_FAILURE;}
+    if(ttyS0_initMSG == NULL) {PrintMesgStr("[ERROR] malloc MSG struct failed\n"); return EXIT_FAILURE;}
+    if(ttyS0_ackMSG == NULL) {PrintMesgStr("[ERROR] malloc MSG struct failed\n"); return EXIT_FAILURE;}
+    if(USBHIDdat_MSG == NULL) {PrintMesgStr("[ERROR] malloc MSG struct failed\n"); return EXIT_FAILURE;}
+    if(ttyS0_repeatMSG == NULL) {PrintMesgStr("[ERROR] malloc MSG struct failed\n"); return EXIT_FAILURE;}
+    if(socket_MSG == NULL) {PrintMesgStr("[ERROR] malloc MSG struct failed\n"); return EXIT_FAILURE;}
+    if(ttyUSB_MSG == NULL) {PrintMesgStr("[ERROR] malloc MSG struct failed\n"); return EXIT_FAILURE;}
+    if(ttyS0_MSG == NULL) {PrintMesgStr("[ERROR] malloc MSG struct failed\n"); return EXIT_FAILURE;}
+    if(ttyUSBHID_MSG == NULL) {PrintMesgStr("[ERROR] malloc MSG struct failed\n"); return EXIT_FAILURE;}
     //初始化互拆锁
     MutexInit(&mtxDevComm); 
     MutexInit(&mtxMapaiStatus);
@@ -146,7 +146,7 @@ int main(int argc, char *argv[])
     OpenSocket();
     if( pthread_create(&socketThreadID, NULL, SocketThreadProcess, socket_MSG) !=0) 
     {
-        PrintMesgStr("[ERROR] Create MAPAI device listen thread failed, process terminal!\n");       
+        PrintMesgStr("[ERROR] Create socket thread failed, process terminal!\n");       
         exit(EXIT_FAILURE);
     }
     PrintMesgStr("[NOTICE] Create socket thread succesfully!\n");
@@ -217,17 +217,7 @@ int main(int argc, char *argv[])
         exit(EXIT_FAILURE);
     }
     PrintMesgStr("[NOTICE] Create KEYBOARD device listen thread succesfully!\n");
-  
 
-    //  //创建ttyS1接收线程，澳博收银机过来的数据
-    // pttyS1RxBuff = (uint8_t*)malloc(TTYS1RXBUFFSIZE);
-    // if(pttyS1RxBuff == NULL)
-    // {
-    //     PrintMesgStr("[ERROR] malloc pttyS1RxBuff failed!, process terminaled!\n");
-    //     PrintMesgStr("[ERROR]  %s\n", strerror(errno));
-    //     exit(EXIT_FAILURE);
-    // }
-    // memset(pttyS1RxBuff, 0, TTYS1RXBUFFSIZE);
     pBillinfo = (BILLINFO*)malloc(sizeof(BILLINFO)); //创建pbillinfo，指向收银机过来的小票数据结构
     if(pBillinfo == NULL)
     {
@@ -236,12 +226,6 @@ int main(int argc, char *argv[])
         exit(EXIT_FAILURE);
     }
     memset(pBillinfo, 0, sizeof(BILLINFO)); //清空空间
-    // if( pthread_create(&ttyS1RxThreadID, NULL, TTYS1RxThreadProcess, &ttyS1) !=0) 
-    // {
-    //     PrintMesgStr("[ERROR] Create AOBO device  listen thread failed! process terminal!\n");       
-    //     exit(EXIT_FAILURE);
-    // }
-    // PrintMesgStr("[NOTICE] Create AOBO device listen thread succesfully!\n");
 
     //创建USB HID模块接收线程， USB HID模块过来的数据， 模拟USB键盘数据发送到码牌机
     //模拟USB键盘，实现快速发送数据到码牌机，条码类无小数点的用USB HID发送。有小数点的，通过模拟码牌机原键盘发送数据到码牌机

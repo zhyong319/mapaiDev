@@ -882,7 +882,7 @@ double GetBillTotalPrice(uint8_t *pdat)
         if(iCount >=MSGBUFFSIZE) 
         {
             stepStatus = 0; //超出缓冲区
-            PrintMesgStr("[ERROR] %s:%d scan complete. iCount point overflow!\n", __func__, __LINE__);
+            PrintMesgStr("[ERROR] bill data scan complete. total price not found!\n");
             break;
         }
         switch(stepStatus)
@@ -1545,7 +1545,7 @@ uint16_t AnalysisBill(uint8_t *pdat, BILLINFO *pbill)
         if(iCount >=MSGBUFFSIZE) 
         {
             stepStatus = 0; //超出缓冲区
-            PrintMesgStr("[ERROR %s:%d] scan complete. iCount point overflow!\n", __func__, __LINE__);
+            PrintMesgStr("[ERROR] bill data scan complete. iCount point overflow! no found!\n");
             break;
         }
         switch(stepStatus)

@@ -84,7 +84,7 @@ void WaitMapaiReady()
 void* TTYS0RxThreadProcess(void *msg) 
 {
    threadID[2] = pthread_self();
-    MSG *pmsg = (MSG*)msg;
+    MSG *pmsg = msg;
     if((pmsg->fd) <0)
     {
         PrintMesgStr("[ERROR] %s: %d=>err: fd value has invalid\n", __FILE__, __LINE__);
@@ -184,28 +184,30 @@ void* TTYS0RxThreadProcess(void *msg)
                     stepStatus = 0x00;
                     pmsg->len = ttyDatCount+1;
                     // CP pttyS0RxBuff的数据到 pmsg->buff
-                    for(uint16_t ii=0; ii<pmsg->len; ii++)
-                    {
-                        pmsg->buff[ii] = *(pttyS0RxBuff+ttyDatCount);
-                    }
-                    AnalysisMAPAICommand(pttyS0RxBuff); 
+                    memcpy(pmsg->buff, pttyS0RxBuff, pmsg->len);
+                    // for(uint16_t ii=0; ii<pmsg->len; ii++)
+                    // {
+                    //     // pmsg->buff[ii] = *(pttyS0RxBuff+ttyDatCount);
+                    //     pmsg->buff[ii] = *(pttyS0RxBuff+ii);
+                    // }
+                    AnalysisMAPAICommand(pmsg->buff);
                    //打印接收到的数据
                     //数据输出
                     if(mapaiCommand.mode == 0x1a)
                     {
-                        PrintDebugMesgStr("linux <<<<<-- mapai [DATA] DevInfo, len: %d bytes: ",ttyDatCount+1);
+                        PrintDebugMesgStr("linux <<<<<-- mapai [DATA] DevInfo, len: %d bytes: ",pmsg->len);
                     }
                     if(mapaiCommand.mode == 0x16)
                     {
-                        PrintDebugMesgStr("linux <<<<<-- mapai [DATA] Tick, len: %d bytes: ",ttyDatCount+1);
+                        PrintDebugMesgStr("linux <<<<<-- mapai [DATA] Tick, len: %d bytes: ",pmsg->len);
                     }
                     if(mapaiCommand.mode == 0x1c)
                     {
-                        PrintDebugMesgStr("linux <<<<<-- mapai [DATA] Reset, len: %d bytes: ",ttyDatCount+1);
+                        PrintDebugMesgStr("linux <<<<<-- mapai [DATA] Reset, len: %d bytes: ",pmsg->len);
                     }
-                    for(int kk=0; kk<ttyDatCount+1; kk++)
+                    for(int kk=0; kk<pmsg->len; kk++)
                     {
-                        PrintDebugMesgStr("%02x ", *(pttyS0RxBuff+kk));
+                        PrintDebugMesgStr("%02x ", *(pmsg->buff+kk));
                     }
                     PrintDebugMesgStr("\n");
 
@@ -253,10 +255,10 @@ void* TTYS0RxThreadProcess(void *msg)
                             break;
 
                         default:
-                            PrintMesgStr("[ERROR] Unknow Command! Not Processed! len: %d bytes: ", ttyDatCount+1);
+                            PrintMesgStr("[ERROR] Unknow Command! Not Processed! len: %d bytes: ", pmsg->len);
                             for(int kk=0; kk<ttyDatCount+1; kk++)
                             {
-                                PrintDebugMesgStr("%02x ", *(pttyS0RxBuff+kk));
+                                PrintDebugMesgStr("%02x ", *(pmsg->buff+kk));
                             }
                             PrintDebugMesgStr("\n");
                             break;
@@ -537,11 +539,12 @@ void* TTYUSBRxThreadProcess(void *msg)
                     //数据校验正确
                     pmsg->len = ttyDatCount; //数据总长
                     // CP pttyUSBRxBuff的数据到 pmsg->buff
-                    for(uint16_t ii=0; ii<pmsg->len; ii++)
-                    {
-                        pmsg->buff[ii] = *(pttyUSBRxBuff+ii);
+                    memcpy(pmsg->buff, pttyUSBRxBuff, pmsg->len);
+                    // for(uint16_t ii=0; ii<pmsg->len; ii++)
+                    // {
+                    //     pmsg->buff[ii] = *(pttyUSBRxBuff+ii);
 
-                    }
+                    // }
                     AnalysisKEYBOARDCommand(pmsg->buff); //解析数据包，包括02与06开头的键盘数据包
                     //测试数据分析结果  
                     PrintDebugMesgStr("linux <<<<<-- KeyBoard [DATA] Key, len: %d bytes: ", pmsg->len);
@@ -795,12 +798,13 @@ void* USBHIDRxThreadProcess(void *msg)
                     stepStatus = 0; //置位，重新接收新数据 
                     pmsg->len = ttyDatCount+1; 
                     // CP pttyUSBHIDRxBuff的数据到 pmsg->buff
-                    for(uint16_t ii=0; ii<pmsg->len; ii++)
-                    {
-                        pmsg->buff[ii] = *(pttyUSBHIDRxBuff+ii);
-                    }  
+                    memcpy(pmsg->buff, pttyUSBHIDRxBuff, pmsg->len);
+                    // for(uint16_t ii=0; ii<pmsg->len; ii++)
+                    // {
+                    //     pmsg->buff[ii] = *(pttyUSBHIDRxBuff+ii);
+                    // }  
                     PrintDebugMesgStr("linux <<<<<-- CH9329 [DATA] USB HID, %d bytes: ", pmsg->len);
-                    for(uint16_t ii=0; ii<=pmsg->len-1; ii++)
+                    for(uint16_t ii=0; ii<=pmsg->len; ii++)
                     { 
                         PrintDebugMesgStr("%02x ", *( pmsg->buff+ii));
                     }
@@ -1004,18 +1008,24 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 buffOffset = 0;
                 readlen = 0;
                 pmsg->fd = accept(serverSocket_fd, (struct sockaddr*)&serverSocket_addr, &socketaddrlen);
-                PrintMesgStr("[notice] Client socket connect\n");
                 //pmsg->fd保存了与客户端通讯的fd
                 if(pmsg->fd < 0) //接受客户端连接错误
                 {
                     PrintMesgStr("[ERROR] Socket accept failed, try again...\n");
                     stepStatus = 0; 
                     break;
-                }else
+                }else if(pmsg->fd > 0) 
                 {
-                stepStatus = 1; 
-                break;
+                    PrintMesgStr("[notice] Client socket connect\n");
+                    stepStatus = 1; 
+                    break;
+                } else if(pmsg->fd == 0) 
+                {
+                    PrintMesgStr("[ERROR] Client socket closed\n");
+                    stepStatus = 0;
+                    break;
                 }
+                break;
             case 1://开始接收数据
                 // PrintMesgStr("[notice] socket start reading ...\n");
                 readlen = read(pmsg->fd, socketBuff, SOCKETBUFFSIZE);
@@ -1174,6 +1184,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                         sqlite3_exec(g_sqlite, commitStr, NULL, 0, &g_errMsgPtr);  //提交事务 
                         PrintMesgStr("[SUCCESS] Delete all data to SQLite3: [ COMMIT ]\n");     
                     }
+                    
                 }
                 else
                 { //正常销售单处理 

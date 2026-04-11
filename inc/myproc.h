@@ -15,6 +15,9 @@
 #ifndef __MYPROC_H__
 #define __MYPROC_H__
 
+#define USBHIDKEYDATASIZE  sizeof(USBHID)
+#define MAPAIKEYDATASIZE  12
+
 struct __COMMAND
 {
     uint8_t head;//开始头

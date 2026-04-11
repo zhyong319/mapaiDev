@@ -1046,8 +1046,6 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                             { //接收到前三个字符为0x0a 0x0a 0x0a，重置，重新开始接收
                                 stepStatus =2;
                                 close(pmsg->fd); //关闭客户端连接的SOCKET
-                                PrintMesgStr("[NOTICE] Socket has valid data");
-                                // PrintMesgStr("[NOTICE] socket will analysis data  \n");
                                 break;
                             }
                         }

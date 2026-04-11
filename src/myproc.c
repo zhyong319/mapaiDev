@@ -1290,7 +1290,7 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
     if(machItem == 0)
     {//如果没有通过USB HID发送的数据，先通过USB HID发送数据000，以激活码牌机响应     
         PrintMesgStr("[NOTICE] linux >>>>>>> mapai Transfer active data to mapai ...\n");
-        MSG* activeMsg = (MSG*)malloc(sizeof(MSG));
+        MSG* activeMsg = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * USBHIDKEYDATASIZE);
         if(activeMsg == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
         activeMsg->fd = USBHIDFD;
         for(uint16_t loopCount=0; loopCount<3; loopCount++) 
@@ -1310,7 +1310,7 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
         int loopMod = 0; //对金额中进行判断有多少个999，因码牌机最大支持单笔999元交易
         loopMod = ((int)othertotalPrice) / 999; //当前其他金额中，有多少个999金额
         othertotalPrice = othertotalPrice - (loopMod * 999); //得到减去多个999后的金额
-        MSG* pre999MSG = (MSG*)malloc(sizeof(MSG));
+        MSG* pre999MSG = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * USBHIDKEYDATASIZE);
         if(pre999MSG == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
         pre999MSG->fd = USBHIDFD;
         PrintMesgStr("[NOTICE] linux ------- mapai process splitting the othertotalPrice ...\n");
@@ -1331,9 +1331,9 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
     {    
         //发送其他金额数据
         // PrintMesgStr("[notice] othertotalPrice: %f\n", othertotalPrice);
-        MSG* ttyS0_tmp = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * 64);
+        MSG* ttyS0_tmp = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * MAPAIKEYDATASIZE);
         if(ttyS0_tmp == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
-        MSG* ttyS0_dat = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * 64);
+        MSG* ttyS0_dat = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * MAPAIKEYDATASIZE);
         if(ttyS0_dat == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
         ttyS0_dat->fd = ttyS0FD;
         ttyS0_tmp->fd = ttyS0FD;

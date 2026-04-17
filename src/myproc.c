@@ -1253,7 +1253,7 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
     uint16_t itemCount =0; //记录匹配该条码的数量
     //extern uint16_t quantity;
     yanTotalItem = quantity;  
-    PrintMesgStr("[NOTICE] linux >>>>>>> mapai Match EAN13 code and transfer ...\n");
+    PrintMesgStr("[NOTICE] linux >>>>>>> mapai match EAN13 code and transfer ...\n");
     // DisplayTotalCash(billtotalPrice); //让键盘显示屏显示小票总金额
     for(uint16_t billItem=0; billItem<billTotalItem; billItem++)
     {
@@ -1284,25 +1284,25 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
              
         }//yanItem for end
     } //billItem for end
-    PrintMesgStr("[NOTICE] linux ------- mapai Match EAN13 code and transfer done\n");
+    PrintMesgStr("[NOTICE] linux ------- mapai (%d) match EAN13 code and transfer done\n", machItem);
     double othertotalPrice = 0;   
     othertotalPrice = billtotalPrice - yantotalPrice;  //获取其他金额的数值，其他金额中含有小数点
-    if(machItem == 0)
-    {//如果没有通过USB HID发送的数据，先通过USB HID发送数据000，以激活码牌机响应     
-        PrintMesgStr("[NOTICE] linux >>>>>>> mapai Transfer active data to mapai ...\n");
-        MSG* activeMsg = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * USBHIDKEYDATASIZE);
-        if(activeMsg == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
-        activeMsg->fd = USBHIDFD;
-        for(uint16_t loopCount=0; loopCount<3; loopCount++) 
-        { //在模拟键盘发送其他金额含小数点时，先用USB的模式发送000并回车，激活码牌机
-            TransferUSBHIDKey(activeMsg, USBHIDKEY_0);
-            usleep(15000);
-        }  
-        TransferUSBHIDKey(activeMsg, USBHIDKEY_CONFIRM);  
-        usleep(50000); //延时不可缺少  
-        free(activeMsg);
-        PrintMesgStr("[NOTICE] linux ------- mapai transfer active data to mapai done\n");   
-    }
+    // if(machItem == 0)
+    // {//如果没有通过USB HID发送的数据，先通过USB HID发送数据000，以激活码牌机响应     
+    //     // PrintMesgStr("[NOTICE] linux >>>>>>> mapai Transfer active data to mapai ...\n");
+    //     // MSG* activeMsg = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * USBHIDKEYDATASIZE);
+    //     // if(activeMsg == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
+    //     // activeMsg->fd = USBHIDFD;
+    //     // for(uint16_t loopCount=0; loopCount<3; loopCount++) 
+    //     // { //在模拟键盘发送其他金额含小数点时，先用USB的模式发送000并回车，激活码牌机
+    //     //     TransferUSBHIDKey(activeMsg, USBHIDKEY_0);
+    //     //     usleep(15000);
+    //     // }  
+    //     // TransferUSBHIDKey(activeMsg, USBHIDKEY_CONFIRM);  
+    //     // usleep(50000); //延时不可缺少  
+    //     // free(activeMsg);
+    //     // PrintMesgStr("[NOTICE] linux ------- mapai transfer active data to mapai done\n");   
+    // }
     PrintMesgStr("[NOTICE] linux >>>>>>> mapai transfer cash (%.2f) data to mapai ...\n", othertotalPrice);
     //对其他金额大于999的情况进行处理
     if(othertotalPrice > 999)

@@ -1038,6 +1038,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 { //接收到有效数据时,并对接收到的所有数据进行连续0X0A的查找，有则认为数据结束
                     memcpy(pmsg->buff+buffOffset, socketBuff, readlen); //复制缓冲区数据到pmsg->buff
                     buffOffset += readlen; //偏移量移至本次数据结尾
+                    pmsg->len = buffOffset; //数据总长度
                     for(uint16_t ii=0; ii<buffOffset; ii++)
                     {
                         if(ii >= 2) //收到3个字符以上
@@ -1206,7 +1207,8 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                     printf("%-14s\t%-s%-11d\t\t\t\t\n", "  Total Item:", "| ", pBillinfo->totalItem);
                     printf("%-14s\t%-s%-8.2f\t\t\t\t\n","  Total Price:", "| ", pBillinfo->totalPrice);
                     printf("%-14s\t%-s%-11d\t\t\t\t\n", "  Match Item:", "| ", machItem);
-                    printf("%-14s\t%-s%-11d\t\t\t\t\n", "  RX bytes:", "| ", buffOffset);
+                    // printf("%-14s\t%-s%-11d\t\t\t\t\n", "  RX bytes:", "| ", buffOffset);
+                    printf("%-14s\t%-s%-11d\t\t\t\t\n", "  RX bytes:", "| ", pmsg->len);
                     printf("%-s\n", "=========================================================");
                     for(uint16_t ii=0; ii<pBillinfo->totalItem; ii++) //循环打印表头及表单
                     {

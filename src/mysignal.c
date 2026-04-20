@@ -3,18 +3,18 @@
 //信号SIGINT处理函数，程序退出时清理
 void SigProcHandlerClean(int sig)
 {
-    PrintMesgStr("[NOTICE] Ready to cleanup befor exit \n");
+    PrintMesgStr("[NOTICE] 正在准备退出前的清理任务\n");
 
-    PrintMesgStr("[NOTICE] Terminaled thread ttyS0RxThreadID ... ");
+    PrintMesgStr("[NOTICE] 终止线程：ttyS0RxThreadID ... ");
     if(pthread_cancel(ttyS0RxThreadID) == 0) printf("done\n");
         else printf("failed\n");
     // PrintMesgStr("[NOTICE] Terminaled thread ttyS1RxThreadID ... ");
     // if(pthread_cancel(ttyS1RxThreadID) == 0) printf("done\n");
     //     else printf("failed\n");
-    PrintMesgStr("[NOTICE] Terminaled thread ttyUSBRxThreadID ... ");
+    PrintMesgStr("[NOTICE] 终止线程： ttyUSBRxThreadID ... ");
     if(pthread_cancel(ttyUSBRxThreadID) == 0) printf("done\n");
         else printf("failed\n");
-    PrintMesgStr("[NOTICE] Terminaled thread USBHIDRxThreadID ... ");
+    PrintMesgStr("[NOTICE] 终止线程：USBHIDRxThreadID ... ");
     if(pthread_cancel(USBHIDRxThreadID) == 0) printf("done\n");
         else printf("failed\n");
     pthread_join(ttyS0RxThreadID, NULL);
@@ -23,19 +23,19 @@ void SigProcHandlerClean(int sig)
     pthread_join(USBHIDRxThreadID, NULL);
 
     free(pttyS0RxBuff);
-    PrintMesgStr("[NOTICE] Free malloc memory pttyS0RxBuff ... done\n");
+    PrintMesgStr("[NOTICE] 释放内存：pttyS0RxBuff ... done\n");
     // free(pttyS1RxBuff);
     // PrintMesgStr("[NOTICE] Free malloc memory pttyS1RxBuff ... done\n");
     free(pttyUSBRxBuff);
-    PrintMesgStr("[NOTICE] Free malloc memory pttyUSBRxBuff ... done\n");
+    PrintMesgStr("[NOTICE] 释放内存：pttyUSBRxBuff ... done\n");
     free(pttyUSBHIDRxBuff);
-    PrintMesgStr("[NOTICE] Free malloc memory pttyUSBHIDRxBuff ... done\n");
+    PrintMesgStr("[NOTICE] 释放内存：pttyUSBHIDRxBuff ... done\n");
     free(pyaninfo);
-    PrintMesgStr("[NOTICE] Free malloc memory pyaninfo ... done\n");
+    PrintMesgStr("[NOTICE] 释放内存：pyaninfo ... done\n");
     free(ptel);
-    PrintMesgStr("[NOTICE] Free malloc memory ptel ... done\n");
+    PrintMesgStr("[NOTICE] 释放内存：ptel ... done\n");
     free(pBillinfo);
-    PrintMesgStr("[NOTICE] Free malloc memory pBillinfo ... done\n");
+    PrintMesgStr("[NOTICE] 释放内存：pBillinfo ... done\n");
     free(ttyS0_copy);
     free(ttyS0_verMSG);
     free(ttyS0_initMSG);
@@ -46,12 +46,11 @@ void SigProcHandlerClean(int sig)
     free(ttyUSB_MSG);
     free(ttyS0_MSG);
     free(ttyUSBHID_MSG);
-    PrintMesgStr("[NOTICE] Free MSG struct ... done\n");
-    PrintMesgStr("[NOTICE] Memory was free Done\n");
+    PrintMesgStr("[NOTICE] 释放MSG struct内存空间\n");
 
     SQLite3Close(g_sqlite);// 关闭数据库
-    PrintMesgStr("[NOTICE] Closed SQLite3\n");
-    PrintMesgStr("[NOTICE] bye bye bye\n");
+    PrintMesgStr("[NOTICE] 关闭数据库\n");
+    PrintMesgStr("[NOTICE] 有缘江湖再见！\n");
     fflush(stdout);
     exit(EXIT_SUCCESS);
 }
@@ -59,10 +58,10 @@ void SigProcHandlerClean(int sig)
 //信号SIGHUP处理函数，让程序重新启动
 void SigProcHandlerRestart(int sig)
 {
-    PrintMesgStr("[NOTICE] Catch SIGHUP, process will be restart ...\n");
+    PrintMesgStr("[NOTICE] 收到SIGHUP信号，程序将重新启动\n");
     // execvp 会替换当前进程，若执行成功则不会返回
     execvp(g_program_path, g_argv); 
-    PrintMesgStr("[ERROR] process restart failed\n");   
+    PrintMesgStr("[ERROR] 重新启动执行失败\n");   
 }
 
 //信号SIGUSR1处理函数, 定位多功能显示，根据g_funMode的值，实现相应的功能
@@ -75,7 +74,7 @@ void SigProcHandlerMode(int sig)
         g_funMode = 0;
     }
     pthread_mutex_unlock(&mtxDisStatus);
-    PrintMesgStr("[NOTICE] CURRENT DISPLAY MODE:  %d\n", g_funMode);
+    PrintMesgStr("[NOTICE] 当前显示模式：%d\n", g_funMode);
 }
 
 
@@ -88,7 +87,7 @@ void SigProcHandlerAlarm(int sig)
     pthread_mutex_unlock(&mtxValueCount);
     if(alarmtt < 1) //重复发送会员信息，激活码牌机，超2次停止，认为码牌关机
     {    
-        PrintMesgStr("[ERROR] linux ------- mapai Loss tick signal %d times\n", alarmtt+1);
+        PrintMesgStr("[ERROR] linux ------- mapai 丢失心跳信号 %d times\n", alarmtt+1);
         // TransferMembers(USBHIDdat_MSG, GetMemberOrder());//发送会员信息，以激活码牌机响应
         // PrintMesgStr("[WARNING]linux ------- mapai Ttransfer member message to active mapai with USBHID\n");
         alarm(3); //开启3秒后再次提醒，一直重复
@@ -105,6 +104,6 @@ void SigProcHandlerAlarm(int sig)
         alarmTime = 0; //清零复位报警计数
         pthread_mutex_unlock(&mtxValueCount);
     // TransferMembers(&USBHIDdat_MSG, GetMemberOrder());//发送会员信息，以激活码牌机响应
-        PrintMesgStr("[ERROR] linux ------- mapai Still loss tick signal, Mapai device offline, display mode changed. CRRENT MODE: %d\n", g_funMode);
+        PrintMesgStr("[ERROR] linux ------- mapai 心跳信号持续丢失，码牌机或许关机离线，显示模块切换，当前模式：%d\n", g_funMode);
     }
 }

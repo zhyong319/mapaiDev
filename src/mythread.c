@@ -46,6 +46,16 @@ uint8_t UpdateMapaiStatus(uint8_t datType,  struct _MAPAISTATUS* pStatus)
     return pStatus->workOK;
 }
 
+//获取码牌机是否在线状态
+uint16_t GetMapaiStatus()
+{
+    uint16_t status = 0;
+    pthread_mutex_lock(&mtxMapaiStatus);
+    status = mapaiStatus.workOK;
+    pthread_mutex_unlock(&mtxMapaiStatus);
+    return status;
+}
+
 /*
     功能：等待码牌机与主机连接就绪，因码牌机会不定时发送DEVINFO/RESET信号，在处理完RESET信号前，处于一个等待状态
     主要是判断mapaiStatus.workOK是否置位
@@ -57,7 +67,7 @@ void WaitMapaiReady()
     pthread_mutex_lock(&mtxMapaiStatus);
     status = mapaiStatus.workOK;
     pthread_mutex_unlock(&mtxMapaiStatus);
-    if(status ==0) PrintMesgStr("[WARNING] Wait mapai DEVINFO/RESET signal ready ...\n"); //初次判断码牌信号是否就绪
+    if(status ==0) PrintMesgStr("[WARNING] 等待码牌机DEVINFO/RESET信号 ...\n"); //初次判断码牌信号是否就绪
         else return;//直接返回
     for(uint16_t ii=0; ii<loop; ii++) //等待码牌信息就绪
     {
@@ -70,12 +80,12 @@ void WaitMapaiReady()
         }
         else 
          {
-            PrintMesgStr("[SUCCESS] Mapai DEVINFO/RESET signal is ready\n");
+            PrintMesgStr("[SUCCESS] 码牌机DEVINFO/RESET信号准备就绪\n");
             return; //结束循环返回
          }
         
     }
-    PrintMesgStr("[ERROR] timeout, skip Wait Mapai Ready, check mapai is working\n");//超时退出 
+    PrintMesgStr("[ERROR] 等待超时，请检查码牌机工作状态\n");//超时退出 
 }
 
 /*
@@ -87,8 +97,7 @@ void* TTYS0RxThreadProcess(void *msg)
     MSG *pmsg = msg;
     if((pmsg->fd) <0)
     {
-        PrintMesgStr("[ERROR] %s: %d=>err: fd value has invalid\n", __FILE__, __LINE__);
-        PrintMesgStr("[ERROR] RX Thread (mapai --> linux) has a error, terminal!\n");
+        PrintMesgStr("[ERROR] 操作描述符fd无效，(TTYS0RxThreadProcess)线程退出\n");
         return 0;
     }
     uint8_t ttyBitDat = 0;
@@ -102,7 +111,7 @@ void* TTYS0RxThreadProcess(void *msg)
        if(ttyDatCount >=TTYS0RXBUFFSIZE) 
         {
             stepStatus = 0; //超出缓冲区
-            PrintMesgStr("[ERROR] %s:%d ttyDatCount point overflow from mapai dev!\n", __func__, __LINE__);
+            PrintMesgStr("[ERROR] 缓冲区(TTYS0RXBUFFSIZE)溢出\n");
            // break;
         }
        switch (stepStatus) //状态机
@@ -249,13 +258,13 @@ void* TTYS0RxThreadProcess(void *msg)
                                 pthread_mutex_lock(&mtxValueCount);
                                 isCashMode = 0;//清零收银模式，否则码牌机联机时，键盘LED显示状态不正确
                                 pthread_mutex_unlock(&mtxValueCount);
-                                PrintMesgStr("[NOTICE] Mapai device online, display mode changed. CRRENT MODE: %d\n", g_funMode);
+                                PrintMesgStr("[NOTICE] 码牌机在线，当前显示模式：%d\n", g_funMode);
                             }
                             pthread_mutex_unlock(&mtxDisStatus);
                             break;
 
                         default:
-                            PrintMesgStr("[ERROR] Unknow Command! Not Processed! len: %d bytes: ", pmsg->len);
+                            PrintMesgStr("[ERROR] 未知的命令模式，数据长度：%d bytes: ", pmsg->len);
                             for(int kk=0; kk<ttyDatCount+1; kk++)
                             {
                                 PrintDebugMesgStr("%02x ", *(pmsg->buff+kk));
@@ -267,7 +276,7 @@ void* TTYS0RxThreadProcess(void *msg)
                 }else
                 {
                     //数据校验不正确
-                     PrintMesgStr("[WARNING] mapai checksum error. data come from mapai, DROP data!\n");
+                     PrintMesgStr("[WARNING] 数据校验错误，来自码牌机数据，已对数据做放弃处理\n");
                      stepStatus = 0x00; //
                 }
                 break;
@@ -277,7 +286,7 @@ void* TTYS0RxThreadProcess(void *msg)
                 break;
        }
     }
-    PrintMesgStr("[ERROR] RX Thread  (mapai ------- linux) has a error, terminal!\n");
+    PrintMesgStr("[ERROR] 线程(TTYS0RxThreadProcess)已退出\n");
     return msg;
 }
 
@@ -289,14 +298,13 @@ void* TxThreadProcess(void *msg)
     MSG *pmsg = (MSG*)msg;
     if((pmsg->fd) < 0) 
     {
-        PrintMesgStr("[ERROR] %s:%d  has a error fd val!\n", __FILE__, __LINE__);
-        PrintMesgStr("[ERROR] TX Thread (linux --> mapai) has a error, terminal!\n");
+        PrintMesgStr("[ERROR] 设备描述符无效，线程(TxThreadProcess)退出\n");
         pthread_exit(NULL);
     }
     uint16_t txStatus = write(pmsg->fd, pmsg->buff, pmsg->len); //发送数据至码牌机
     if(txStatus < 0) 
     {
-        PrintMesgStr("[ERROR] TX thread write funcation has a error!\n");
+        PrintMesgStr("[ERROR] 写数据时，发生错误\n");
     }
     //解析结果
     //数据输出
@@ -346,7 +354,7 @@ void TTYtransferDat(void *msg)
     // usleep(10000);
     if( pthread_create(&threadTxID, NULL, TxThreadProcess, msg) !=0 )
     {
-        PrintMesgStr("[ERROR] Create ttyS0 TX thread failse!\n");
+        PrintMesgStr("[ERROR] 创建tty发送线程失败\n");
         return;
     } 
     pthread_mutex_unlock(&mtxDevComm);
@@ -363,7 +371,7 @@ void TTYtransferDatWithout(void *msg)
     // usleep(10000);
     if( pthread_create(&threadTxID, NULL, TxThreadProcess, msg) !=0 )
     {
-        PrintMesgStr("[ERROR] Create ttyS0 TX thread failse!\n");
+        PrintMesgStr("[ERROR] 创建tty发送线程失败\n");
         return;
     } 
     pthread_mutex_unlock(&mtxDevComm);
@@ -382,8 +390,7 @@ void* TTYUSBRxThreadProcess(void *msg)
     MSG *pmsg = (MSG*)msg;
     if((pmsg->fd) <0)
     {
-        PrintMesgStr("[ERROR]%s: %d=>err: fd value has invalid\n", __FILE__, __LINE__);
-        PrintMesgStr("[ERROR] keyboard RX Thread (mapai --> linux) has a error, terminal!\n");
+        PrintMesgStr("[ERROR] 设备描述符无效，线程(TTYUSBRxThreadProcess)已退出\n");
         return 0;
     }
     uint8_t ttyBitDat = 0;
@@ -398,7 +405,7 @@ void* TTYUSBRxThreadProcess(void *msg)
        if(ttyDatCount >=TTYUSBRXBUFFSIZE) 
         {
             stepStatus = 0; //超出缓冲区
-            PrintMesgStr("[ERROR] ttyDatCount point overflow in ttyUSB keyboard!\n");
+            PrintMesgStr("[ERROR] 缓冲区已溢出(ttyUSB keyboard)\n");
            // break;
         }
        switch (stepStatus) //状态机
@@ -601,7 +608,7 @@ void* TTYUSBRxThreadProcess(void *msg)
                 else
                 {
                     //数据校验不正确
-                     PrintMesgStr("[WARNING] Checksum error. data come from keyboard\n");
+                     PrintMesgStr("[WARNING] 数据校验错误，来自keyboard\n");
                      stepStatus = 0x00; //
                 }
                 break;
@@ -612,7 +619,7 @@ void* TTYUSBRxThreadProcess(void *msg)
        }
      //  PrintMesgStr("rx key byte: 0x%02x\n", ttyBitDat);
     }
-    PrintMesgStr("[ERROR] keyboard RX Thread  (mapai --> linux) has a error, terminal!\n");
+    PrintMesgStr("[ERROR] 线程(TTYUSBRxThreadProcess)已退出\n");
   return msg;
 }
 
@@ -625,14 +632,13 @@ void* USBHIDTxThreadProcess(void *msg)
     MSG *pmsg = (MSG*)msg;
     if((pmsg->fd) < 0) 
     {
-        PrintMesgStr("[ERROR] %s:%d  has a error fd val!\n", __FILE__, __LINE__);
-        PrintMesgStr("[ERROR] TX USBHID Thread  (linux --> USBHID) has a error, terminal!\n");
+        PrintMesgStr("[ERROR] 设备描述符错误，线程(USBHIDTxThreadProcess)已退出\n");
         pthread_exit(NULL);
     }
     uint16_t txStatus = write(pmsg->fd, pmsg->buff, pmsg->len);
     if(txStatus < 0) 
     {
-        PrintMesgStr("[ERROR] USB HID TX thread write funcation has a error!\n");
+        PrintMesgStr("[ERROR] USB HID写数据发生错误\n");
     }
     //测试数据分析结果
     //数据输出
@@ -655,7 +661,7 @@ void USBHIDtransferDat(void *msg)
     CacelRepeateTrsfer(); //取消主函数中重复发送TICK信号
     if( pthread_create(&threadTxID, NULL, USBHIDTxThreadProcess, msg) !=0 )
     {
-        PrintMesgStr("[ERROR] Create USB HID TX thread failse!\n");
+        PrintMesgStr("[ERROR] 创建USB HID发送线程失败\n");
         return;
     }
 
@@ -668,8 +674,7 @@ void* USBHIDRxThreadProcess(void *msg)
     MSG *pmsg = (MSG*)msg;
     if((pmsg->fd) <0)
     {
-        PrintMesgStr("[ERROR] USBHID fd value has invalid\n");
-        PrintMesgStr("[ERROR] RX USBHID Thread  (USBHID --> linux) has a error, terminal!\n");
+        PrintMesgStr("[ERROR] USBHID设备描述符错误，线程(USBHIDRxThreadProcess)已退出\n");
         return 0;
     }
     uint8_t ttyBitDat = 0;
@@ -683,7 +688,7 @@ void* USBHIDRxThreadProcess(void *msg)
        if(ttyDatCount >=USBHIDBUFFSIZE) 
         {
             stepStatus = 0; //超出缓冲区
-            PrintMesgStr("[ERROR] USBHIDBUFFSIZE point overflow in USBHID!\n");
+            PrintMesgStr("[ERROR] 缓冲区已溢出(USBHIDBUFFSIZE)\n");
            // break;
         }
        switch (stepStatus) //状态机
@@ -812,7 +817,7 @@ void* USBHIDRxThreadProcess(void *msg)
                 }else
                 {
                     //数据校验不正确
-                     PrintMesgStr("[WARNING] Checksum error. data come from USB HID module.\n");
+                     PrintMesgStr("[WARNING] 数据校验错误，来自USB HID模块\n");
                      stepStatus = 0x00; //
                 }
                 break;
@@ -822,7 +827,7 @@ void* USBHIDRxThreadProcess(void *msg)
                 break;
        }
     }
-    PrintMesgStr("[ERROR] RX USBHID Thread  (USBHID --> linux) has a error, terminal!\n");
+    PrintMesgStr("[ERROR] 线程(USBHIDRxThreadProcess)已退出\n");
   return msg;
 }
 
@@ -904,26 +909,26 @@ void* FileModifyThreadProcess(void* filePathstr)
   int inotify_fd = inotify_init();
   if (inotify_fd < 0) 
   {
-      PrintMesgStr("[ERROR] Create yan.dat inotify_init failed!\n");
+      PrintMesgStr("[ERROR] yan.csv 文件监视失败，已终止程序\n");
       exit(EXIT_FAILURE);
   }
   
   int yanwd= inotify_add_watch(inotify_fd, filePathStru.yanFilePathStr, IN_MODIFY | IN_ATTRIB | IN_DELETE_SELF);
   if (yanwd < 0) 
   {
-      PrintMesgStr("[ERROR] yan.dat inotify_add_watch failed\n");
+      PrintMesgStr("[ERROR] yan.csv 添加入监视失败，已终止程序\n");
       close(inotify_fd);
       exit(EXIT_FAILURE);
   }
   int telwd = inotify_add_watch(inotify_fd, filePathStru.telFilePathStr, IN_MODIFY | IN_ATTRIB | IN_DELETE_SELF);
   if (telwd < 0) 
   {
-      PrintMesgStr("[ERROR] yan.dat inotify_add_watch failed\n");
+      PrintMesgStr("[ERROR] tel.csv 文件监视失败，已终止程序\n");
       close(inotify_fd);
       exit(EXIT_FAILURE);
   }
-  PrintMesgStr("[NOTICE] Watching file: %s\n", filePathStru.yanFilePathStr);
-  PrintMesgStr("[NOTICE] Watching file: %s\n", filePathStru.telFilePathStr);
+  PrintMesgStr("[NOTICE] 正在监视文件 %s\n", filePathStru.yanFilePathStr);
+  PrintMesgStr("[NOTICE] 正在监视文件 %s\n", filePathStru.telFilePathStr);
 
   int step = 0;
   ssize_t len = 0;
@@ -951,7 +956,7 @@ void* FileModifyThreadProcess(void* filePathstr)
                   //根据事件结构体中 wd 参数的数值，来确认哪个文件有修改
                   if(event->wd == yanwd)  //
                   {
-                    PrintMesgStr("[NOTICE] yan.dat file was modified.\n");
+                    PrintMesgStr("[NOTICE] yan.csv 文件已修改\n");
                     /*
                     增加文件操作的处理
                     */
@@ -960,7 +965,7 @@ void* FileModifyThreadProcess(void* filePathstr)
                   }
                   if(event->wd == telwd)
                   {
-                    PrintMesgStr("[NOTICE] tel.dat file was modified.\n");
+                    PrintMesgStr("[NOTICE] tel.csv 文件已修改\n");
                     /*
                     增加文件操作的处理
                     */
@@ -994,7 +999,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
         if(buffOffset >=SOCKETBUFFSIZE)  //传入的是MSG结构体，默认大小 5120 byte
         {
             stepStatus = 0; //超出缓冲区
-            PrintMesgStr("[ERROR] Socket DatCount overflow from aobo dev!\n");
+            PrintMesgStr("[ERROR] 套接字缓冲区溢出，数据来自收银端设备\n");
         // break;
         }
         switch(stepStatus)
@@ -1008,17 +1013,17 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 //pmsg->fd保存了与客户端通讯的fd
                 if(pmsg->fd < 0) //接受客户端连接错误
                 {
-                    PrintMesgStr("[ERROR] Socket accept failed, try again...\n");
+                    PrintMesgStr("[ERROR] 套接字接受失败，正在重试 ...\n");
                     stepStatus = 0; 
                     break;
                 }else if(pmsg->fd > 0) 
                 {
-                    PrintMesgStr("[NOTICE] Client socket connect\n");
+                    PrintMesgStr("[NOTICE] 客户端网络已连接\n");
                     stepStatus = 1; 
                     break;
                 } else if(pmsg->fd == 0) 
                 {
-                    PrintMesgStr("[ERROR] Client socket closed\n");
+                    PrintMesgStr("[ERROR] 客户端网络已断开\n");
                     stepStatus = 0;
                     break;
                 }
@@ -1028,10 +1033,10 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 // PrintMesgStr("[notice] read function return: %d\n", readlen);
                 if (readlen <0) 
                 {//接收数据出错，read函数返回错误，直接重置，重新等待数据开始
-                    PrintMesgStr("[ERROR] Socket read error, reset new socket\n");
+                    PrintMesgStr("[ERROR] 套接字错误，已关闭当前连接，等待新的接入\n");
                     close(pmsg->fd);
                     stepStatus = 0;
-                    PrintMesgStr("[NOTICE] socket read date error\n");
+                    PrintMesgStr("[NOTICE] 套接字读取数据时发生错误\n");
                     break;
                 }
                 else if(readlen > 0)
@@ -1075,13 +1080,13 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 {//退货单处理  
                     // //1、先按条码和金额进行数据库查找，找到匹配的，删除
                     //开始mysql删除事务
-                    PrintDebugMesgStr("[NOTICE] linux ------- aobo Bill type: [ Return Order ]\n");
+                    PrintDebugMesgStr("[NOTICE] linux ------- aobo 小票类型: [ 退单 ]\n");
                     pBillinfo->totalItem = AnalysisBill(pmsg->buff,pBillinfo); //解析小票中的数据
                     pBillinfo->totalPrice = GetBillTotalPrice(pmsg->buff);//获取小票中总金额的数据
-                    PrintMesgStr("[NOTICE] SQLite3 start delete...\n");
+                    PrintMesgStr("[NOTICE] 数据库删除事务开始\n");
                     if(sqlite3_exec(g_sqlite, startStr, NULL, 0, &g_errMsgPtr) != SQLITE_OK)
                     {
-                        PrintMesgStr("[ERROR] SQLite3 start transaction has a error, code: %s\n", g_errMsgPtr);
+                        PrintMesgStr("[ERROR] 数据库事务执行有错误，代码： %s\n", g_errMsgPtr);
                         mysqlWriteFailed = 1; //置位错误标志
                     }
                     else 
@@ -1094,7 +1099,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                     ret = sqlite3_prepare_v2(g_sqlite, deletetStr, -1, &stmtDelete, NULL);
                     if(ret != SQLITE_OK)
                     {
-                        PrintMesgStr("[ERROR] SQLite3 prepare failed, code: %s\n", g_errMsgPtr);
+                        PrintMesgStr("[ERROR] 数据库执行删除准备时发生错误，代码：%s\n", g_errMsgPtr);
                         mysqlWriteFailed = 1;
                     }
                     
@@ -1125,7 +1130,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                                 if(bitBindFlag > 0) 
                                 {
                                     mysqlWriteFailed = 1; //邦定时有一位报错，则置位
-                                    PrintMesgStr("[ERROR] SQLite3 bind has a error\n");
+                                    PrintMesgStr("[ERROR] 数据库参数邦定时有错误\n");
                                 }
                             }
                             else 
@@ -1137,25 +1142,25 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                                 ret = sqlite3_step(stmtDelete); //执行SQL
                                 if(ret != SQLITE_DONE) 
                                 {
-                                    PrintMesgStr("[ERROR] SQLite3 excute delete failed, code:%s\n", sqlite3_errmsg(g_sqlite));
+                                    PrintMesgStr("[ERROR] 数据库执行删除时有错误，代码：%s\n", sqlite3_errmsg(g_sqlite));
                                     mysqlWriteFailed = 1;
                                 }
                                 int16_t effectRows = sqlite3_changes(g_sqlite);
                                 if( effectRows > 0) //有匹配数据删除
                                     {
-                                        PrintMesgStr("[SUCCESS] SQLite3 Effect rows: %d, %s, %s\n", effectRows, gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].nameStr, name_utf8_buff), pBillinfo->itemInfo[ii].ean13Code);
+                                        PrintMesgStr("[SUCCESS] 受影响的行数：%d, %s, %s\n", effectRows, gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].nameStr, name_utf8_buff), pBillinfo->itemInfo[ii].ean13Code);
                                         
                                     }
                                     else
                                     {
-                                        PrintMesgStr("[WARNING] SQLite3 No match\n");
+                                        PrintMesgStr("[WARNING] 没有匹配的数据可操作\n");
                                     }
                                 if(!mysqlWriteFailed) 
                                 {
                                     ret = sqlite3_reset(stmtDelete); //重置
                                     if(ret != SQLITE_OK) 
                                     {
-                                        PrintMesgStr("[ERROR] SQLite3 reset failed, code:%s\n", sqlite3_errmsg(g_sqlite));
+                                        PrintMesgStr("[ERROR] 数据库重置失败，代码：%s\n", sqlite3_errmsg(g_sqlite));
                                         mysqlWriteFailed = 1;
                                     }
                                 }
@@ -1166,20 +1171,20 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                     ret = sqlite3_finalize(stmtDelete); //释放SQL对象
                     if(ret != SQLITE_OK) 
                     {
-                        PrintMesgStr("[ERROR] SQLite3 finalize failed, code: %s\n", sqlite3_errmsg(g_sqlite));
+                        PrintMesgStr("[ERROR] 数据库最终确定失败，代码：%s\n", sqlite3_errmsg(g_sqlite));
                         mysqlWriteFailed = 1;
                     }
-                    PrintMesgStr("[NOTICE] SQLite3 start delete...done\n");
+                    // PrintMesgStr("[NOTICE] 数据删除操作完成\n");
                     if(mysqlWriteFailed) //如果失败标志置位
                     { 
                         sqlite3_exec(g_sqlite, cancelStr, NULL, 0, &g_errMsgPtr);//取消事务
-                        PrintMesgStr("[WARNING] Delete all data to SQLite3: [ ROLLBACK ] \n");
+                        PrintMesgStr("[WARNING] 数据库删除事务操作最终状态 [ 回滚 ] \n");
                                     
                     }
                     else
                     {
                         sqlite3_exec(g_sqlite, commitStr, NULL, 0, &g_errMsgPtr);  //提交事务 
-                        PrintMesgStr("[SUCCESS] Delete all data to SQLite3: [ COMMIT ]\n");     
+                        PrintMesgStr("[SUCCESS] 数据库删除事务操作最终状态 [ 提交 ]\n");     
                     }
                     
                 }
@@ -1188,45 +1193,44 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                     //1、解析小票数据，
                     //2、按小票内容进行匹配，写入数据库
                     
-                    PrintMesgStr("[NOTICE] linux ------- aobo Bill type: [ Sale Order ]\n");
+                    PrintMesgStr("[NOTICE] linux ------- aobo 小票类型 [ 正常销售 ]\n");
                     memset(pBillinfo, 0, sizeof(BILLINFO)); //更新数据前清空billinfo结构体数据
                     pBillinfo->totalItem = AnalysisBill(pmsg->buff,pBillinfo);
                     pBillinfo->totalPrice = GetBillTotalPrice(pmsg->buff);    
                     DisplayLEDClear(); //键盘LED屏清屏
                     alarm(0); //关闭定时巡问超时         
                     //打印小票内容，勿删此代码               
-                    PrintMesgStr("[NOTICE] linux <<<<<<< aobo Bill data rx len: %d bytes\n", buffOffset);
-                    PrintMesgStr("[NOTICE] linux >>>>>>> mapai Bill data transfer Start ...\n");
+                    PrintMesgStr("[NOTICE] linux <<<<<<< aobo 小票数据长度：%d 字节\n", buffOffset);
+                    PrintMesgStr("[NOTICE] linux >>>>>>> mapai 小票数据传输开始 ...\n");
                     CacelRepeateTrsfer();
                     uint16_t machItem =  MatchEAN13CODE(pBillinfo, pyaninfo); //匹配条码，并向码牌机传输数据
                     DisplayTotalCash(pBillinfo->totalPrice); //让键盘显示屏显示小票总金额
-                    PrintMesgStr("[NOTICE] linux ------- mapai Bill data transfer done\n");
+                    PrintMesgStr("[NOTICE] linux ------- mapai 小票数据传输完成\n");
                     PrintMesgStr("%-s", " Bill Content\n");
                     printf("%-s\n", "=========================================================");
-                    printf("%-14s\t%-s%-11s\t\t\t\n", "  Bill SN:", "| ", pBillinfo->billSN);
-                    printf("%-14s\t%-s%-11d\t\t\t\t\n", "  Total Item:", "| ", pBillinfo->totalItem);
-                    printf("%-14s\t%-s%-8.2f\t\t\t\t\n","  Total Price:", "| ", pBillinfo->totalPrice);
-                    printf("%-14s\t%-s%-11d\t\t\t\t\n", "  Match Item:", "| ", machItem);
-                    // printf("%-14s\t%-s%-11d\t\t\t\t\n", "  RX bytes:", "| ", buffOffset);
-                    printf("%-14s\t%-s%-11d\t\t\t\t\n", "  RX bytes:", "| ", pmsg->len);
+                    printf("%-12s\t%-s%-11s\n", "  单号    ", "| ", pBillinfo->billSN);
+                    printf("%-12s\t%-s%-11d\n", "  商品总数", "| ", pBillinfo->totalItem);
+                    printf("%-12s\t%-s%-8.2f\n","  总价    ", "| ", pBillinfo->totalPrice);
+                    printf("%-12s\t%-s%-11d\n", "  匹配数  ", "| ", machItem);
+                    printf("%-12s\t%-s%-11d\n", "  数据长度", "| ", pmsg->len);
                     printf("%-s\n", "=========================================================");
                     for(uint16_t ii=0; ii<pBillinfo->totalItem; ii++) //循环打印表头及表单
                     {
                         //循环打印信息
-                        printf("%-s%-2d\t%-s%-2d\t%-s%-7.2f\n", "  SerialNum: ", pBillinfo->itemInfo[ii].serialNum, "Quantity: ", pBillinfo->itemInfo[ii].quantity, "Subtotal: ", pBillinfo->itemInfo[ii].subTotal);
-                        printf("%-s%-13s\n", "  EAN13Code: ", pBillinfo->itemInfo[ii].ean13Code);
-                        printf("%-s%-13s\n", "  Name(GB2312): ", gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].nameStr, name_utf8_buff));
-                        printf("%-s%-13s\n", "  Contex(GB2312): ", gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].contex, contex_utf8_buff));
+                        printf("%-s%-2d\t%-s%-2d\t%-s%-7.2f\n", "  序号：", pBillinfo->itemInfo[ii].serialNum, "数量：", pBillinfo->itemInfo[ii].quantity, "小计：", pBillinfo->itemInfo[ii].subTotal);
+                        printf("%-s%-13s\n", "  条码：", pBillinfo->itemInfo[ii].ean13Code);
+                        printf("%-s%-13s\n", "  商品名：", gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].nameStr, name_utf8_buff));
+                        printf("%-s%-13s\n", "  规格：", gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].contex, contex_utf8_buff));
                         if((ii+1) == pBillinfo->totalItem) printf("%-s\n", "=========================================================");
                         else printf("%-s\n", "---------------------------------------------------------");
                     }
                     fflush(stdout); //强制刷新日志
                 
                     //开始mysql写入事务
-                    PrintMesgStr("[NOTICE] SQLite3 start write...\n");
+                    PrintMesgStr("[NOTICE] 数据库写入开始\n");
                     if(sqlite3_exec(g_sqlite, startStr, NULL, 0, &g_errMsgPtr) != SQLITE_OK)
                     {
-                        PrintMesgStr("[ERROR] SQLite3 start transaction has a error, code: %s\n", g_errMsgPtr);
+                        PrintMesgStr("[ERROR] 数据库写入事务开始出错，代码： %s\n", g_errMsgPtr);
                         mysqlWriteFailed = 1; //置位错误标志
                     }
                     else 
@@ -1239,7 +1243,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                     ret = sqlite3_prepare_v2(g_sqlite, insertStr, -1, &stmtInsert, NULL);
                     if(ret != SQLITE_OK)
                     {
-                        PrintMesgStr("[ERROR] SQLite3 prepare failed, code: %s\n", sqlite3_errmsg(g_sqlite));
+                        PrintMesgStr("[ERROR] 数据库执行准备出错，代码：%s\n", sqlite3_errmsg(g_sqlite));
                         mysqlWriteFailed = 1;
                     }
                     for(uint16_t ii=0; ii<pBillinfo->totalItem; ii++)
@@ -1268,7 +1272,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                                 if(bitBindFlag > 0) 
                                 {
                                     mysqlWriteFailed = 1; //邦定时有一位报错，则置位
-                                    PrintMesgStr("[ERROR] SQLite3 bind has a error\n");
+                                    PrintMesgStr("[ERROR] 数据库参数邦定出错\n");
                                 }
                         }
                         else 
@@ -1280,13 +1284,13 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                                 ret = sqlite3_step(stmtInsert); //执行SQL
                                 if(ret != SQLITE_DONE) 
                                 {
-                                    PrintMesgStr("SQLite3 excute failed, code:%s\n", sqlite3_errmsg(g_sqlite));
+                                    PrintMesgStr("数据库执行失败，代码：%s\n", sqlite3_errmsg(g_sqlite));
                                     mysqlWriteFailed = 1;
                                 }
                                 ret = sqlite3_reset(stmtInsert); //重置
                                 if(ret != SQLITE_OK) 
                                 {
-                                    PrintMesgStr("SQLite3 reset failed, code:%s\n", sqlite3_errmsg(g_sqlite));
+                                    PrintMesgStr("数据库重置失败，代码：%s\n", sqlite3_errmsg(g_sqlite));
                                     mysqlWriteFailed = 1;
                                 }
                             }
@@ -1296,20 +1300,20 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                     ret = sqlite3_finalize(stmtInsert); //释放SQL对象
                     if(ret != SQLITE_OK) 
                     {
-                        PrintMesgStr("[ERROR] SQLite3 finalize failed, code: %s\n", sqlite3_errmsg(g_sqlite));
+                        PrintMesgStr("[ERROR] 数据库最终确定失败，代码： %s\n", sqlite3_errmsg(g_sqlite));
                         mysqlWriteFailed = 1;
                     }
-                    PrintMesgStr("[NOTICE] SQLite3 start write...done\n");
+                    PrintMesgStr("[NOTICE] 数据库写入完成\n");
                     if(mysqlWriteFailed) //如果失败标志置位
                     { 
                         sqlite3_exec(g_sqlite, cancelStr, NULL, 0, &g_errMsgPtr);//取消事务
-                        PrintMesgStr("[WARNING] Insert all data to SQLite3: [ ROLLBACK ]\n");
+                        PrintMesgStr("[WARNING] 数据库数据写入最终状态 [ 回滚 ]\n");
                                     
                     }
                     else
                     {
                         sqlite3_exec(g_sqlite, commitStr, NULL, 0, &g_errMsgPtr);  //提交事务 
-                        PrintMesgStr("[SUCCESS] Insert all data to SQLite3: [ COMMIT ]\n");     
+                        PrintMesgStr("[SUCCESS] 数据库数据写入最终状态 [ 提交 ]\n");     
                     }
                     
                 }
@@ -1325,6 +1329,6 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
 
         }
     } // while end
-    PrintMesgStr("[ERROR] socket process was terminaled!\n");
+    PrintMesgStr("[ERROR] 套接字线程已退出\n");
     return msg;    
 }

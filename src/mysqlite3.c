@@ -48,18 +48,18 @@ int SQLite3Open()
     ret = sqlite3_open(dbFileNamePtr, &g_sqlite);
     if(ret)
     {
-        PrintMesgStr("[ERROR] Open SQLite3 database failed: %s\n", sqlite3_errmsg(g_sqlite));
+        PrintMesgStr("[ERROR] 打开数据库失败： %s\n", sqlite3_errmsg(g_sqlite));
         return 1;
     }
-    PrintMesgStr("[NOTICE] Open SQLite3 database sucess.\n");
+    PrintMesgStr("[NOTICE] 打开数据库成功\n");
     ret = sqlite3_exec(g_sqlite, createTableStr, NULL, 0, &g_errMsgPtr);
     if(ret != SQLITE_OK) 
     {
-        PrintMesgStr("[ERROR] SQLite3 has a error: %s\n", g_errMsgPtr);
+        PrintMesgStr("[ERROR] 数据库执行错误 %s\n", g_errMsgPtr);
         sqlite3_free(g_errMsgPtr);
     } else 
     {
-        PrintMesgStr("[NOTICE] SQLite3 table was createed.\n");
+        PrintMesgStr("[NOTICE] 数据库表已创建\n");
     }
     return 0;
 }

@@ -31,7 +31,7 @@ char* gb2312_to_utf8(const char *gb2312_str, char *utf8_buf)
     if (cd == (iconv_t)-1) 
     {
         //fprintf(stderr, "iconv_open 失败：不支持的编码（可能需要替换为 GBK）\n");
-        strcpy(utf8_buf, "[ERROR] iconv_open 失败：不支持的编码(可能需要替换为 GBK)\n");
+        strcpy(utf8_buf, "[ERROR] iconv_open 失败：不支持的编码\n");
         return utf8_buf;
     }
 

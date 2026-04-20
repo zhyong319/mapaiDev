@@ -37,14 +37,14 @@ void GetYanInfoObject()
    
     if(yanPathPtr == NULL) 
     {
-        PrintMesgStr("[ERROR] file: yan.dat path is invalid.\n");
+        PrintMesgStr("[ERROR] 文件名 yan.csv 路径无效\n");
         exit(EXIT_FAILURE);
     }
     //打开yan.dat文件
     int filefd = open(yanPathPtr, O_RDONLY);//打开yan.dat文件
     if(filefd == -1)
     {
-        PrintMesgStr("[ERROR] open %s file failed!\n", yanPathPtr);
+        PrintMesgStr("[ERROR] 打开 %s 失败\n", yanPathPtr);
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
         exit(EXIT_FAILURE);
     }
@@ -52,7 +52,7 @@ void GetYanInfoObject()
     int yanstat = stat(yanPathPtr, &fileInfo); //读取文件大小，根据文件大小创建堆空间
     if(yanstat !=0) //文件不存在或者打开失败
     {
-        PrintMesgStr("[ERROR] Get yan.dat file stat failed!\n");
+        PrintMesgStr("[ERROR] 获取 yan.csv 文件信息失败\n");
         PrintMesgStr("[ERROR]  %s\n", strerror(errno));
         exit(EXIT_FAILURE); 
     }
@@ -60,7 +60,7 @@ void GetYanInfoObject()
     uint8_t *pfilebuff = (uint8_t*)malloc(fileInfo.st_size);//创建堆内存空间
     if(pfilebuff == NULL) //如果堆空间创建失败
     {
-        PrintMesgStr("[ERROR] Create %s malloc pfileyandatbuff failed!\n", yanPathPtr);
+        PrintMesgStr("[ERROR] %s 申请内存空间失败\n", yanPathPtr);
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
         exit(EXIT_FAILURE);
     }
@@ -68,7 +68,7 @@ void GetYanInfoObject()
     int rflag = read(filefd, pfilebuff, fileInfo.st_size);//读取文件内容
     if(rflag == -1)
     {
-        PrintMesgStr("[ERROR] read %s file failed!\n", yanPathPtr);
+        PrintMesgStr("[ERROR] %s 读取文件失败\n", yanPathPtr);
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
         exit(EXIT_FAILURE);
     }
@@ -76,7 +76,7 @@ void GetYanInfoObject()
     pyaninfo = ConvertFile2Struc(pfilebuff, fileInfo.st_size, quantity); //将导入的文件转为结构体变量
     if(pyaninfo == NULL)
     {
-        PrintMesgStr("[ERROR] Point pyaninfo has a invalid address, process terminal!\n");
+        PrintMesgStr("[ERROR] pyaninfo指向无效的内存地址，程序终止\n");
         exit(EXIT_FAILURE);
     }
     // PrintMesgStr("\n********* print yan infomation... *************\n");
@@ -98,7 +98,7 @@ void GetYanInfoObject()
     // }
     // PrintMesgStr("########## print terminal! #############\n"); 
 
-    PrintMesgStr("[NOTICE] Load < %s > file success, file size: %ld bytes, total items: %ld\n", yanPathPtr,fileInfo.st_size, quantity);
+    PrintMesgStr("[NOTICE]  < %s > 读取成功, 大小： %ld 字节, 总记录： %ld\n", yanPathPtr,fileInfo.st_size, quantity);
     free(pfilebuff);
     pfilebuff = NULL; 
     close(filefd);
@@ -113,7 +113,7 @@ void GetTelInfoObject()
     int telfilefd = open(telPathPtr, O_RDONLY); // 打开 TEL.DAT
     if(telfilefd == -1)
     {
-        PrintMesgStr("[ERROR] open %s file failed!\n", telPathPtr);
+        PrintMesgStr("[ERROR] 打开 %s 失败\n", telPathPtr);
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
         exit(EXIT_FAILURE);
     }
@@ -122,20 +122,20 @@ void GetTelInfoObject()
     int telstat = stat(telPathPtr, &fileTelInfo);
     if(telstat !=0)
     {
-        PrintMesgStr("[ERROR] Get file stat failed!\n");
+        PrintMesgStr("[ERROR] 打开 %s 失败\n", telPathPtr);
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
     }
     uint8_t *pfileteldatbuff = (uint8_t*)malloc(fileTelInfo.st_size);
     if(pfileteldatbuff == NULL)
     {
-        PrintMesgStr("[ERROR] Create %s malloc pfileteldatbuff failed!\n", telPathPtr);
+        PrintMesgStr("[ERROR] 申请 %s 内存空间失败\n", telPathPtr);
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
         exit(EXIT_FAILURE);
     }
     int rtelflag = read(telfilefd, pfileteldatbuff, fileTelInfo.st_size);//读取电话号码文件内容
     if(rtelflag == -1)
     {
-        PrintMesgStr("[ERROR] read %s file failed!\n", telPathPtr);
+        PrintMesgStr("[ERROR] 读取 %s 失败\n", telPathPtr);
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
         
         exit(EXIT_FAILURE);
@@ -144,7 +144,7 @@ void GetTelInfoObject()
     ptel = GetMemberItemContent(pfileteldatbuff, fileTelInfo.st_size);
     if(ptel == NULL)
     {
-        PrintMesgStr("[ERROR] Point ptel has a invalid address, process terminal!\n");
+        PrintMesgStr("[ERROR] ptel指向无效的内存地址，程序终止\n");
         exit(EXIT_FAILURE);
     }
     // for(uint8_t ii=0; ii<maxMemberItem; ii++)
@@ -156,7 +156,7 @@ void GetTelInfoObject()
     //     }
     //     PrintMesgStr("\n");
     // }
-    PrintMesgStr("[NOTICE] Load < %s > file success, file size: %ld bytes, total items: %d\n", telPathPtr,fileTelInfo.st_size, maxMemberItem);
+    PrintMesgStr("[NOTICE]  < %s > 读取成功, 大小： %ld 字节, 总记录： %d\n", telPathPtr,fileTelInfo.st_size, maxMemberItem);
     free(pfileteldatbuff);
     pfileteldatbuff = NULL;
     close(telfilefd);

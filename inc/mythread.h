@@ -63,5 +63,6 @@ uint8_t UpdateMapaiStatus(uint8_t datType, struct _MAPAISTATUS* pStatus);
 void WaitMapaiReady();
 void* FileModifyThreadProcess(void* arg);
 void* SocketThreadProcess(void *msg);
+uint16_t GetMapaiStatus();
 #endif
 

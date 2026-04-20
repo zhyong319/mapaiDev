@@ -79,8 +79,8 @@ int main(int argc, char *argv[])
 
     if((argc < 2) || (argc > 5))
     {
-        PrintMesgStr("[ERROR] Parameter error, please check!\n");
-        PrintMesgStr("[NOTICE] Right command format: /path/mapai.out  /path/yan.dat  /opt/mapai/tel.dat\n");
+        PrintMesgStr("[ERROR] 程序参数错误，请检查\n");
+        PrintMesgStr("[NOTICE] 正确的参数格式： /path/mapai.out  /path/yan.dat  /opt/mapai/tel.dat\n");
         exit(EXIT_FAILURE);
     }
     const char* compileInfo = "| Compiled by zhyong, Email:zhyong319@163.com";
@@ -146,10 +146,10 @@ int main(int argc, char *argv[])
     OpenSocket();
     if( pthread_create(&socketThreadID, NULL, SocketThreadProcess, socket_MSG) !=0) 
     {
-        PrintMesgStr("[ERROR] Create socket thread failed, process terminal!\n");       
+        PrintMesgStr("[ERROR] 创建网络通信线程失败，程序终止\n");       
         exit(EXIT_FAILURE);
     }
-    PrintMesgStr("[NOTICE] Create socket thread succesfully!\n");
+    PrintMesgStr("[OK] 创建网络通信线程成功\n");
 
     /*
         初始化串口设备
@@ -189,39 +189,39 @@ int main(int argc, char *argv[])
     pttyS0RxBuff = (uint8_t*)malloc(TTYS0RXBUFFSIZE);
     if(pttyS0RxBuff == NULL)
     {
-        PrintMesgStr("[ERROR] malloc pttyS0RxBuff failed!, process terminaled!\n");
+        PrintMesgStr("[ERROR] 申请pttyS0Buff内存空间失败，程序终止\n");
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
         exit(EXIT_FAILURE);
     }
     memset(pttyS0RxBuff, 0, TTYS0RXBUFFSIZE);
     if( pthread_create(&ttyS0RxThreadID, NULL, TTYS0RxThreadProcess, ttyS0_MSG) !=0) 
     {
-        PrintMesgStr("[ERROR] Create MAPAI device listen thread failed, process terminal!\n");       
+        PrintMesgStr("[ERROR] 创建码牌机监听线程失败，程序终止\n");       
         exit(EXIT_FAILURE);
     }
-    PrintMesgStr("[NOTICE] Create MAPAI device listen thread succesfully!\n");
+    PrintMesgStr("[OK] 创建码牌机监听线程成功\n");
 
 
     //创建ttyusb接收线程，即按下键盘后，键盘发到linux主机的数据
     pttyUSBRxBuff = (uint8_t*)malloc(TTYUSBRXBUFFSIZE);
     if(pttyUSBRxBuff == NULL)
     {
-        PrintMesgStr("[ERROR] malloc pttyUSBRxBuff failed!, process terminaled!\n");
+        PrintMesgStr("[ERROR] 申请pttyUSBRxBuff内存空间失败，程序终止\n");
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
         exit(EXIT_FAILURE);
     }
     memset(pttyUSBRxBuff, 0, TTYUSBRXBUFFSIZE);
     if( pthread_create(&ttyUSBRxThreadID, NULL, TTYUSBRxThreadProcess, ttyUSB_MSG) !=0) 
     {
-        PrintMesgStr("[ERROR] Create KEYBOARD device  listen thread failed! process terminal!\n");       
+        PrintMesgStr("[ERROR] 创建码牌机键盘通讯线程失败，程序终止\n");       
         exit(EXIT_FAILURE);
     }
-    PrintMesgStr("[NOTICE] Create KEYBOARD device listen thread succesfully!\n");
+    PrintMesgStr("[OK] 创建码牌机键盘通讯线程成功\n");
 
     pBillinfo = (BILLINFO*)malloc(sizeof(BILLINFO)); //创建pbillinfo，指向收银机过来的小票数据结构
     if(pBillinfo == NULL)
     {
-        PrintMesgStr("[ERROR] malloc pBillinfo failed!, process terminaled!\n");
+        PrintMesgStr("[ERROR] 申请pBillinfo结构体内存空间失败，程序终止\n");
         PrintMesgStr("[ERROR]  %s\n", strerror(errno));
         exit(EXIT_FAILURE);
     }
@@ -232,30 +232,30 @@ int main(int argc, char *argv[])
     pttyUSBHIDRxBuff = (uint8_t*)malloc(USBHIDBUFFSIZE);
     if(pttyUSBHIDRxBuff == NULL)
     {
-        PrintMesgStr("[ERROR] malloc USBHIDBUFFSIZE failed!, process terminaled!\n");
+        PrintMesgStr("[ERROR] 申请USBHIDBUFFSIZE结构体空间失败，程序终止\n");
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
         exit(EXIT_FAILURE);
     }
     memset(pttyUSBHIDRxBuff, 0, USBHIDBUFFSIZE);
     if( pthread_create(&USBHIDRxThreadID, NULL, USBHIDRxThreadProcess, ttyUSBHID_MSG) !=0) 
     {
-        PrintMesgStr("[ERROR] Create USB HID device  listen thread failed! process terminal!\n");  
+        PrintMesgStr("[ERROR] 创建USB HID通讯线程失败，程序终止\n");  
         PrintMesgStr("[ERROR] %s\n", strerror(errno));     
         exit(EXIT_FAILURE);
     }
-    PrintMesgStr("[NOTICE] Create USB HID device listen thread succesfully!\n");
-    PrintMesgStr("[NOTICE] Reset USB HID module ...\n");
+    PrintMesgStr("[OK] 创建USB HID通讯线程成功\n");
+    PrintMesgStr("[OK] 复位USB HID模块 ...\n");
     GenerateUSBHIDResetMsg(USBHIDdat_MSG); //软件复位USB HID
     USBHIDtransferDat(USBHIDdat_MSG);
     sleep(2);
-    PrintMesgStr("[NOTICE] Check USB HID module status, wait respond!\n");
+    PrintMesgStr("[NOTICE] 正在等待USB HID模块响应回复 ...\n");
     // do
     // {
         GenerateUSBHIDCmdGetInfoMsg(USBHIDdat_MSG); //获取USB HID 芯片版本、状态等信息
         USBHIDtransferDat(USBHIDdat_MSG);
         sleep(3);
-        if(ttyUSBHID_MSG->buff[6] == 0) PrintMesgStr("[NOTICE] USB HID: NOT CONNECT, skip ...\n");
-        if(ttyUSBHID_MSG->buff[6] == 1) PrintMesgStr("[NOTICE] USB HID: CONNECT OK!\n");
+        if(ttyUSBHID_MSG->buff[6] == 0) PrintMesgStr("[WARNING] USB HID模块没有响应回复，跳过该检查\n");
+        if(ttyUSBHID_MSG->buff[6] == 1) PrintMesgStr("[OK] USB HID模块连接成功\n");
 
         
     // } while (ttyUSBHID.buff[6] == 0);
@@ -264,10 +264,10 @@ int main(int argc, char *argv[])
     GetFilePath(argc, argv); //获取传入main函数的yan.dat与tel.dat路径字符串
     if( pthread_create(&fileModifyThreadID, NULL, FileModifyThreadProcess, &filePathStru) !=0) 
     {
-        PrintMesgStr("[ERROR] Create check file modify thread failed! process terminal!\n");       
+        PrintMesgStr("[ERROR] 创建监视文件修改线程失败，程序终止\n");       
         exit(EXIT_FAILURE);
     }
-    PrintMesgStr("[NOTICE] Create check file modify thread success!\n");
+    PrintMesgStr("[OK] 创建监视文件修改线程成功\n");
 
     //设置sigint信号，程序退出并清理
     struct sigaction sa1;
@@ -277,10 +277,10 @@ int main(int argc, char *argv[])
     // 设置 SIGINT 处理行为
     if (sigaction(SIGINT, &sa1, NULL) == -1) 
     {
-        PrintMesgStr("[NOTICE] Regist signal SIGINT ... failed! \n");
+        PrintMesgStr("[ERROR] 注册SIGINT信号失败\n");
         exit(EXIT_FAILURE);
     }
-    else PrintMesgStr("[NOTICE] Regist signal SIGINT ... done! \n");
+    else PrintMesgStr("[OK] 注册SIGINT信号成功\n");
     
     //设置sighup信号，程序重新启动
     struct sigaction sa2;
@@ -289,10 +289,10 @@ int main(int argc, char *argv[])
     sa2.sa_flags = 0; // 无特殊标志
     if (sigaction(SIGHUP, &sa2, NULL) == -1) 
     {
-        PrintMesgStr("[NOTICE] Regist signal SIGINT ... failed! \n");
+        PrintMesgStr("[ERROR] 注册SIGINT信号失败 \n");
         exit(EXIT_FAILURE);
     }
-    else PrintMesgStr("[NOTICE] Regist signal SIGINT ... done! \n");
+    else PrintMesgStr("[OK] 注册SIGINT信号成功\n");
     
     //设置sigusr1信号，启用其他附加功能，包括调试输出等信息，视具体代码实现
     struct sigaction sa3;
@@ -301,10 +301,10 @@ int main(int argc, char *argv[])
     sa3.sa_flags = 0; // 无特殊标志
     if (sigaction(SIGUSR1, &sa3, NULL) == -1) 
     {
-        PrintMesgStr("[NOTICE] Regist signal SIGUSR1 ... failed! \n");
+        PrintMesgStr("[ERROR] 注册SIGUSR1信号失败\n");
         exit(EXIT_FAILURE);
     }
-    else PrintMesgStr("[NOTICE] Regist signal SIGUSR1 ... done! \n");
+    else PrintMesgStr("[OK] 注册SIGUSR1信号成功\n");
 
    //设置sigusr1信号，启用其他附加功能，包括调试输出等信息，视具体代码实现
     struct sigaction sa4;
@@ -313,10 +313,10 @@ int main(int argc, char *argv[])
     sa4.sa_flags = 0; // 无特殊标志
     if (sigaction(SIGALRM, &sa4, NULL) == -1) 
     {
-        PrintMesgStr("[NOTICE] Regist signal SIGALRM ... failed! \n");
+        PrintMesgStr("[ERROR] 注册SIGALRM信号失败\n");
         exit(EXIT_FAILURE);
     }
-    else PrintMesgStr("[NOTICE] Regist signal SIGALRM ... done! \n");
+    else PrintMesgStr("[OK] 注册SIGALRM信号成功\n");
 //////////////////////////////////////////////
 
     DisplayLEDClear(); //对键盘显示屏清屏
@@ -329,7 +329,7 @@ int main(int argc, char *argv[])
     uint8_t taskCountMax = 0;//记录最大值有多少个
     #define TASKCOUNTMAXVALUE 5 //记数的最大值，不得超过0XFF，超过0XFF会溢出
     sleep(2);
-    PrintMesgStr("[NOTICE] Mapai was ready\n");
+    PrintMesgStr("[NOTICE] 码牌机准备就绪\n");
     while (1)
     { 
         switch(task) //任务选择
@@ -426,8 +426,8 @@ int main(int argc, char *argv[])
                 if(ret<mask) //0X1f值为二进制11111，如果线程增加，此值也需要相应的更改
                 { //如果有一个或者多个线程没有崩溃了，程序停止运行并退出
                     DisplayLEDerror(ret); //向LED屏显示Exxx代码
-                    PrintMesgStr("[ERROR] Has a error happened that not one thread or all threads not live, main process was terminaled!!!, thread ret values:0x%04x\n",ret);
-                    PrintMesgStr("[NOTIC] Process will be reboot at one second ....");
+                    PrintMesgStr("[ERROR] 有一个或者多个线程崩溃了，错误码：0x%04x\n",ret);
+                    PrintMesgStr("[NOTIC] 程序将重新启动，请稍候\n");
                     pthread_t pid = pthread_self(); //获取本线程的PID
                     pthread_kill(pid, SIGHUP); //发送SIGHUP信号，让程序重新启动
                     /*

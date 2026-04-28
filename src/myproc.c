@@ -192,13 +192,13 @@ void TransferUSBHIDKey(void *msg, uint8_t keyvalue)
 {
     GenerateUSBHIDKeyPressMsg(msg, keyvalue);
     USBHIDtransferDat(msg);
-    usleep(15000);
+    usleep(1000);
     GenerateUSBHIDKeyReleaseMsg(msg);
     USBHIDtransferDat(msg);
     if(keyvalue == USBHIDKEY_CONFIRM) //是确认键
     usleep(700000);
     else 
-    usleep(20000);
+    usleep(3000);
 
 }
 

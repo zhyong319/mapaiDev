@@ -136,9 +136,9 @@ int main(int argc, char *argv[])
   
     //get file path
     GetFilePath(argc, argv);
-    //load yan.dat file
+    //加载分析 yan.dat file
     GetYanInfoObject();
-    //load tel.dat file
+    //加载并分析 tel.dat file
     GetTelInfoObject();
 
     //初始化网络配置

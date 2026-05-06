@@ -965,7 +965,7 @@ YANINFO *ConvertFile2Struc(uint8_t *pbuff, off_t size, size_t totalItem)
         return 0;
     }
     memset(ptryaninfo, 0, (sizeof(YANINFO) * totalItem)); 
-    while((stepStatus < 4) && (buffoffset < size)) //将数据写入结构体中
+    while((stepStatus < 5) && (buffoffset < size)) //将数据写入结构体中
     {
         switch(stepStatus)
         {
@@ -975,6 +975,11 @@ YANINFO *ConvertFile2Struc(uint8_t *pbuff, off_t size, size_t totalItem)
                 stepStatus = 1;
                 break;
             case 1: //读条码
+                if(*(pbuff+buffoffset) == '#') //注释掉的行
+                {
+                   stepStatus = 4; //处理#开头的行
+                   break;
+                }
                 if(*(pbuff+buffoffset) == 0x0A)
                 {
                     buffoffset++;
@@ -997,8 +1002,8 @@ YANINFO *ConvertFile2Struc(uint8_t *pbuff, off_t size, size_t totalItem)
                 }
                 
                 buffoffset++;
-                
                 break;
+
             case 2: //读价格
                 if(((*(pbuff+buffoffset) >= '0') && (*(pbuff+buffoffset) <= '9')) || (*(pbuff+buffoffset) == '.'))
                 {
@@ -1016,6 +1021,7 @@ YANINFO *ConvertFile2Struc(uint8_t *pbuff, off_t size, size_t totalItem)
                 
                 buffoffset++;
                 break;
+
             case 3://读备注
                 if((*(pbuff+buffoffset) == 0x0A))
                 {
@@ -1032,6 +1038,25 @@ YANINFO *ConvertFile2Struc(uint8_t *pbuff, off_t size, size_t totalItem)
                 }
                 buffoffset++;
                 break;
+
+            case 4: //处理#开头的行数据
+                if((*(pbuff+buffoffset) == 0x0A))
+                {
+                   if((buffoffset+1) < size) //不是文件尾
+                    {
+                        if((*(pbuff+buffoffset+1) >= '0') && (*(pbuff+buffoffset+1) <= '9'))
+                        { //下一个字符是0x0A,再下一个字符是数字，认为还有新数据       
+                            stepStatus = 0;       
+                        }
+                    } 
+                    else 
+                    {
+                        PrintMesgStr("已经读到文件尾了\n");
+                    }
+                }
+                buffoffset++;
+                break;
+
             default:
                 break;
 
@@ -1049,7 +1074,7 @@ uint16_t GetYanFileItem(uint8_t *pbuff, off_t size)
     uint8_t eanoffset = 0;
     uint8_t priceoffset = 0;
     off_t buffoffset = 0;
-    while((stepStatus < 4) && (buffoffset < size)) //将数据写入结构体中
+    while((stepStatus < 5) && (buffoffset < size)) //将数据写入结构体中
     {
         switch(stepStatus)
         {
@@ -1059,6 +1084,11 @@ uint16_t GetYanFileItem(uint8_t *pbuff, off_t size)
                 stepStatus = 1;
                 break;
             case 1: //读条码
+                if(*(pbuff+buffoffset) == '#') //注释掉的行
+                {
+                   stepStatus = 4; //处理#开头的行
+                   break;
+                }
                 if(*(pbuff+buffoffset) == 0x0A)
                 {
                     buffoffset++;
@@ -1102,6 +1132,25 @@ uint16_t GetYanFileItem(uint8_t *pbuff, off_t size)
                 }
                 buffoffset++;
                 break;
+
+            case 4: //处理#开头的行数据
+                if((*(pbuff+buffoffset) == 0x0A))
+                {
+                   if((buffoffset+1) < size) //不是文件尾
+                    {
+                        if((*(pbuff+buffoffset+1) >= '0') && (*(pbuff+buffoffset+1) <= '9'))
+                        { //下一个字符是0x0A,再下一个字符是数字，认为还有新数据       
+                            stepStatus = 0;       
+                        }
+                    } 
+                    else 
+                    {
+                        PrintMesgStr("已经读到文件尾了\n");
+                    }
+                }
+                buffoffset++;
+                break;
+
             default:
                 break;
         } //switch end

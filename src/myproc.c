@@ -1417,10 +1417,10 @@ uint16_t TrasferMatchKey(void *msg, int8_t dat)
     
     GenerateKeyPressMsg(msg, keyvalue);
     TTYtransferDat(msg);
-    usleep(25000);//键按下延时50ms,以防时间太短，码牌机误认为干扰，将其丢弃
+    usleep(29000);//键按下延时50ms,以防时间太短，码牌机误认为干扰，将其丢弃
     GenerateKeyReleaseMsg(msg, keyvalue);   
     TTYtransferDat(msg);
-    usleep(5000);
+    usleep(10000);
     return 0;
 }
 

@@ -86,6 +86,7 @@ void WaitMapaiReady()
         
     }
     PrintMesgStr("[ERROR] 等待超时，请检查码牌机工作状态\n");//超时退出 
+    WriteMessage2Errorlog("等待超时，请检查码牌机工作状态\n");
 }
 
 /*
@@ -98,6 +99,7 @@ void* TTYS0RxThreadProcess(void *msg)
     if((pmsg->fd) <0)
     {
         PrintMesgStr("[ERROR] 操作描述符fd无效，(TTYS0RxThreadProcess)线程退出\n");
+        WriteMessage2Errorlog("操作描述符fd无效，(TTYS0RxThreadProcess)线程退出\n");
         return 0;
     }
     uint8_t ttyBitDat = 0;
@@ -112,6 +114,7 @@ void* TTYS0RxThreadProcess(void *msg)
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] 缓冲区(TTYS0RXBUFFSIZE)溢出\n");
+            WriteMessage2Errorlog("缓冲区(TTYS0RXBUFFSIZE)溢出\n");
            // break;
         }
        switch (stepStatus) //状态机
@@ -264,7 +267,8 @@ void* TTYS0RxThreadProcess(void *msg)
                             break;
 
                         default:
-                            PrintMesgStr("[ERROR] 未知的命令模式，数据长度：%d bytes: ", pmsg->len);
+                            PrintMesgStr("[ERROR] 收到来自码牌机未知的命令模式，数据长度：%d bytes: ", pmsg->len);
+                            WriteMessage2Errorlog("收到来自码牌机未知的命令模式\n");
                             for(int kk=0; kk<ttyDatCount+1; kk++)
                             {
                                 PrintDebugMesgStr("%02x ", *(pmsg->buff+kk));
@@ -276,7 +280,8 @@ void* TTYS0RxThreadProcess(void *msg)
                 }else
                 {
                     //数据校验不正确
-                     PrintMesgStr("[WARNING] 数据校验错误，来自码牌机数据，已对数据做放弃处理\n");
+                     PrintMesgStr("[ERROR] 数据校验错误，来自码牌机数据，已对数据做放弃处理\n");
+                     WriteMessage2Errorlog("数据校验错误，来自码牌机数据，已对数据做放弃处理\n");
                      stepStatus = 0x00; //
                 }
                 break;
@@ -287,6 +292,7 @@ void* TTYS0RxThreadProcess(void *msg)
        }
     }
     PrintMesgStr("[ERROR] 线程(TTYS0RxThreadProcess)已退出\n");
+    WriteMessage2Errorlog("线程(TTYS0RxThreadProcess)已退出\n");
     return msg;
 }
 
@@ -299,12 +305,14 @@ void* TxThreadProcess(void *msg)
     if((pmsg->fd) < 0) 
     {
         PrintMesgStr("[ERROR] 设备描述符无效，线程(TxThreadProcess)退出\n");
+        WriteMessage2Errorlog("设备描述符无效，线程(TxThreadProcess)退出\n");
         pthread_exit(NULL);
     }
     uint16_t txStatus = write(pmsg->fd, pmsg->buff, pmsg->len); //发送数据至码牌机
     if(txStatus < 0) 
     {
-        PrintMesgStr("[ERROR] 写数据时，发生错误\n");
+        PrintMesgStr("[ERROR] ttyS0写数据时，发生错误\n");
+        WriteMessage2Errorlog("ttyS0写数据时，发生错误\n");
     }
     //解析结果
     //数据输出
@@ -355,6 +363,7 @@ void TTYtransferDat(void *msg)
     if( pthread_create(&threadTxID, NULL, TxThreadProcess, msg) !=0 )
     {
         PrintMesgStr("[ERROR] 创建tty发送线程失败\n");
+        WriteMessage2Errorlog("创建tty发送线程失败\n");
         return;
     } 
     pthread_mutex_unlock(&mtxDevComm);
@@ -372,6 +381,7 @@ void TTYtransferDatWithout(void *msg)
     if( pthread_create(&threadTxID, NULL, TxThreadProcess, msg) !=0 )
     {
         PrintMesgStr("[ERROR] 创建tty发送线程失败\n");
+        WriteMessage2Errorlog("创建tty发送线程失败\n");
         return;
     } 
     pthread_mutex_unlock(&mtxDevComm);
@@ -391,6 +401,7 @@ void* TTYUSBRxThreadProcess(void *msg)
     if((pmsg->fd) <0)
     {
         PrintMesgStr("[ERROR] 设备描述符无效，线程(TTYUSBRxThreadProcess)已退出\n");
+        WriteMessage2Errorlog("设备描述符无效，线程(TTYUSBRxThreadProcess)已退出\n");
         return 0;
     }
     uint8_t ttyBitDat = 0;
@@ -406,6 +417,7 @@ void* TTYUSBRxThreadProcess(void *msg)
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] 缓冲区已溢出(ttyUSB keyboard)\n");
+            WriteMessage2Errorlog("缓冲区已溢出(ttyUSB keyboard)\n");
            // break;
         }
        switch (stepStatus) //状态机
@@ -620,6 +632,7 @@ void* TTYUSBRxThreadProcess(void *msg)
      //  PrintMesgStr("rx key byte: 0x%02x\n", ttyBitDat);
     }
     PrintMesgStr("[ERROR] 线程(TTYUSBRxThreadProcess)已退出\n");
+    WriteMessage2Errorlog("线程(TTYUSBRxThreadProcess)已退出\n");
   return msg;
 }
 
@@ -633,12 +646,14 @@ void* USBHIDTxThreadProcess(void *msg)
     if((pmsg->fd) < 0) 
     {
         PrintMesgStr("[ERROR] 设备描述符错误，线程(USBHIDTxThreadProcess)已退出\n");
+        WriteMessage2Errorlog("设备描述符错误，线程(USBHIDTxThreadProcess)已退出\n");
         pthread_exit(NULL);
     }
     uint16_t txStatus = write(pmsg->fd, pmsg->buff, pmsg->len);
     if(txStatus < 0) 
     {
         PrintMesgStr("[ERROR] USB HID写数据发生错误\n");
+        WriteMessage2Errorlog("USB HID写数据发生错误\n");
     }
     //测试数据分析结果
     //数据输出
@@ -662,6 +677,7 @@ void USBHIDtransferDat(void *msg)
     if( pthread_create(&threadTxID, NULL, USBHIDTxThreadProcess, msg) !=0 )
     {
         PrintMesgStr("[ERROR] 创建USB HID发送线程失败\n");
+        WriteMessage2Errorlog("创建USB HID发送线程失败\n");
         return;
     }
 
@@ -675,6 +691,7 @@ void* USBHIDRxThreadProcess(void *msg)
     if((pmsg->fd) <0)
     {
         PrintMesgStr("[ERROR] USBHID设备描述符错误，线程(USBHIDRxThreadProcess)已退出\n");
+        WriteMessage2Errorlog("USBHID设备描述符错误，线程(USBHIDRxThreadProcess)已退出\n");
         return 0;
     }
     uint8_t ttyBitDat = 0;
@@ -689,6 +706,7 @@ void* USBHIDRxThreadProcess(void *msg)
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] 缓冲区已溢出(USBHIDBUFFSIZE)\n");
+            WriteMessage2Errorlog("缓冲区已溢出(USBHIDBUFFSIZE)\n");
            // break;
         }
        switch (stepStatus) //状态机
@@ -828,6 +846,7 @@ void* USBHIDRxThreadProcess(void *msg)
        }
     }
     PrintMesgStr("[ERROR] 线程(USBHIDRxThreadProcess)已退出\n");
+    WriteMessage2Errorlog("线程(USBHIDRxThreadProcess)已退出\n");
   return msg;
 }
 
@@ -910,6 +929,7 @@ void* FileModifyThreadProcess(void* filePathstr)
   if (inotify_fd < 0) 
   {
       PrintMesgStr("[ERROR] yan.csv 文件监视失败，已终止程序\n");
+      WriteMessage2Errorlog("yan.csv 文件监视失败，已终止程序\n");
       exit(EXIT_FAILURE);
   }
   
@@ -917,6 +937,7 @@ void* FileModifyThreadProcess(void* filePathstr)
   if (yanwd < 0) 
   {
       PrintMesgStr("[ERROR] yan.csv 添加入监视失败，已终止程序\n");
+      WriteMessage2Errorlog("yan.csv 添加入监视失败，已终止程序\n");
       close(inotify_fd);
       exit(EXIT_FAILURE);
   }
@@ -924,6 +945,7 @@ void* FileModifyThreadProcess(void* filePathstr)
   if (telwd < 0) 
   {
       PrintMesgStr("[ERROR] tel.csv 文件监视失败，已终止程序\n");
+      WriteMessage2Errorlog("tel.csv 文件监视失败，已终止程序\n");
       close(inotify_fd);
       exit(EXIT_FAILURE);
   }
@@ -1000,6 +1022,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] 套接字缓冲区溢出，数据来自收银端设备\n");
+            WriteMessage2Errorlog("套接字缓冲区溢出，数据来自收银端设备\n");
         // break;
         }
         switch(stepStatus)
@@ -1014,6 +1037,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 if(pmsg->fd < 0) //接受客户端连接错误
                 {
                     PrintMesgStr("[ERROR] 套接字接受失败，正在重试 ...\n");
+                    WriteMessage2Errorlog("套接字接受失败，正在重试 ...\n");
                     stepStatus = 0; 
                     break;
                 }else if(pmsg->fd > 0) 
@@ -1034,6 +1058,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 if (readlen <0) 
                 {//接收数据出错，read函数返回错误，直接重置，重新等待数据开始
                     PrintMesgStr("[ERROR] 套接字错误，已关闭当前连接，等待新的接入\n");
+                    WriteMessage2Errorlog("套接字错误，已关闭当前连接，等待新的接入\n");
                     close(pmsg->fd);
                     stepStatus = 0;
                     PrintMesgStr("[NOTICE] 套接字读取数据时发生错误\n");
@@ -1330,5 +1355,6 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
         }
     } // while end
     PrintMesgStr("[ERROR] 套接字线程已退出\n");
+    WriteMessage2Errorlog("套接字线程已退出\n");
     return msg;    
 }

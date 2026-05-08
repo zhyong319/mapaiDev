@@ -21,6 +21,7 @@
 #include "mysignal.h"
 #include "mysqlite3.h"
 #include "mysocket.h"
+#include "log.h"
 
 #define stepRepeatMSGCountMAX 1
 extern MSG* ttyS0_copy;

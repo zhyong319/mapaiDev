@@ -226,6 +226,7 @@ void GenerateVersionMsg(void *msg) //用7步生成 <序号，版本> 数据
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] TTYS0BUFFSIZE缓冲区溢出<生成版本数据时>\n");
+            WriteMessage2Errorlog("TTYS0BUFFSIZE缓冲区溢出<生成版本数据时>\n");
             break;
         }
         switch (stepStatus)
@@ -322,6 +323,7 @@ void GenerateKeyReplyMsg(void *msg) //用6步生成 <按键响应> 数据
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] TTYS0BUFFSIZE缓冲区溢出<生成按键响应数据>\n");
+            WriteMessage2Errorlog("TTYS0BUFFSIZE缓冲区溢出<生成按键响应数据>\n");
             break;
         }
         switch (stepStatus)
@@ -410,6 +412,7 @@ void GenerateInitMsg(void *msg) //用6步生成 <初始化> 数据
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] TTYS0BUFFSIZE缓冲区溢出<生成复位数据>\n");
+            WriteMessage2Errorlog("TTYS0BUFFSIZE缓冲区溢出<生成复位数据>\n");
             break;
         }
         switch (stepStatus)
@@ -496,6 +499,7 @@ void GeneratePeriodResponseMsg(void *msg) //用6步生成 <周期应答> 数据
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] TTYS0BUFFSIZE缓冲区溢出<生成应答数据时>\n");
+            WriteMessage2Errorlog("TTYS0BUFFSIZE缓冲区溢出<生成应答数据时>\n");
             break;
         }
         switch (stepStatus)
@@ -586,6 +590,7 @@ void GenerateKeyPressMsg(void *msg, uint8_t key) //生成 <按键 按下> 数据
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] TTYS0BUFFSIZE缓冲区溢出<生成按键按下数据时>\n");
+            WriteMessage2Errorlog("TTYS0BUFFSIZE缓冲区溢出<生成按键按下数据时>\n");
             break;
         }
         switch (stepStatus)
@@ -674,6 +679,7 @@ void GenerateKeyReleaseMsg(void *msg, uint8_t key) //生成 <按键 松开> 数�
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] TTYS0BUFFSIZE缓冲区溢出<生成按按释放数据时>\n");
+            WriteMessage2Errorlog("TTYS0BUFFSIZE缓冲区溢出<生成按按释放数据时>\n");
             break;
         }
         switch (stepStatus)
@@ -808,6 +814,7 @@ uint16_t GetBillTotalItem(uint8_t *pdat)
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] 读取小票数据时缓冲区溢出\n");
+            WriteMessage2Errorlog("读取小票数据时缓冲区溢出\n");
             break;
         }
         switch(stepStatus)
@@ -883,6 +890,7 @@ double GetBillTotalPrice(uint8_t *pdat)
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] 小票数据检索完成，总价没有找到\n");
+            WriteMessage2Errorlog("小票数据检索完成，总价没有找到\n");
             break;
         }
         switch(stepStatus)
@@ -962,6 +970,7 @@ YANINFO *ConvertFile2Struc(uint8_t *pbuff, off_t size, size_t totalItem)
     if(ptryaninfo == NULL) 
     {
         PrintMesgStr("[ERROR] 申请yaninfo内存空间失败\n");
+        WriteMessage2Errorlog("申请yaninfo内存空间失败\n");
         return 0;
     }
     memset(ptryaninfo, 0, (sizeof(YANINFO) * totalItem)); 
@@ -1229,6 +1238,7 @@ TEL *GetMemberItemContent(uint8_t *pbuff, off_t file_size)
     if(ptrtel == NULL)
     {
         PrintMesgStr("[ERROR] 申请ptrtel内存空间失败\n");
+        WriteMessage2Errorlog("申请ptrtel内存空间失败\n");
         return 0;
     }
     memset(ptrtel, 0, sizeof(TEL) * totalItem);
@@ -1340,7 +1350,7 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
     {//如果没有通过USB HID发送的数据，先通过USB HID发送数据000，以激活码牌机响应     
         PrintMesgStr("[NOTICE] linux >>>>>>> mapai 码牌机离线，发送激活数据\n");
         MSG* activeMsg = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * USBHIDKEYDATASIZE);
-        if(activeMsg == NULL) PrintMesgStr("[ERROR] malloc MSG struct failed\n");
+        if(activeMsg == NULL) { PrintMesgStr("[ERROR] 申请activeMsg内存空间失败\n"); WriteMessage2Errorlog("申请activeMsg内存空间失败\n");}
         activeMsg->fd = USBHIDFD;
         for(uint16_t loopCount=0; loopCount<3; loopCount++) 
         { //在模拟键盘发送其他金额含小数点时，先用USB的模式发送000并回车，激活码牌机
@@ -1360,7 +1370,7 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
         loopMod = ((int)othertotalPrice) / 999; //当前其他金额中，有多少个999金额
         othertotalPrice = othertotalPrice - (loopMod * 999); //得到减去多个999后的金额
         MSG* pre999MSG = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * USBHIDKEYDATASIZE);
-        if(pre999MSG == NULL) PrintMesgStr("[ERROR] 申请MSG struct空间失败\n");
+        if(pre999MSG == NULL) { PrintMesgStr("[ERROR] 申请pre999MSG struct空间失败\n"); WriteMessage2Errorlog("申请pre999MSG struct空间失败\n"); }
         pre999MSG->fd = USBHIDFD;
         PrintMesgStr("[NOTICE] linux ------- mapai 正在对金额大于999的进行金额拆分处理\n");
         while(loopMod--)
@@ -1381,9 +1391,9 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
         //发送其他金额数据
         // PrintMesgStr("[notice] othertotalPrice: %f\n", othertotalPrice);
         MSG* ttyS0_tmp = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * MAPAIKEYDATASIZE);
-        if(ttyS0_tmp == NULL) PrintMesgStr("[ERROR] 申请MSG struct空间失败\n");
+        if(ttyS0_tmp == NULL) { PrintMesgStr("[ERROR] 申请ttyS0_tmp MSG struct空间失败\n"); WriteMessage2Errorlog("申请ttyS0_tmp MSG struct空间失败\n");}
         MSG* ttyS0_dat = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * MAPAIKEYDATASIZE);
-        if(ttyS0_dat == NULL) PrintMesgStr("[ERROR] 申请MSG struct空间失败\n");
+        if(ttyS0_dat == NULL) { PrintMesgStr("[ERROR] 申请ttyS0_dat MSG struct空间失败\n"); WriteMessage2Errorlog("申请ttyS0_dat MSG struct空间失败\n");}
         ttyS0_dat->fd = ttyS0FD;
         ttyS0_tmp->fd = ttyS0FD;
         ttyS0_dat->len = sprintf((char*)ttyS0_dat->buff, "%.2f", othertotalPrice);
@@ -1595,6 +1605,7 @@ uint16_t AnalysisBill(uint8_t *pdat, BILLINFO *pbill)
         {
             stepStatus = 0; //超出缓冲区
             PrintMesgStr("[ERROR] 缓冲区溢出，该数据不是有效的小票数据\n");
+            WriteMessage2Errorlog("缓冲区溢出，该数据不是有效的小票数据\n");
             break;
         }
         switch(stepStatus)
@@ -1774,7 +1785,8 @@ uint16_t DeleteStrSpaceAtHead(uint8_t* ptrSrc,  uint16_t strlen)
     uint8_t* ptrTmp = (uint8_t*)malloc(strlen);
     if(ptrTmp == NULL) //内存申请失败
     {
-        PrintMesgStr("[ERROR] 申请内存空间失败(DeleteStrSpaceAtHead)\n");
+        PrintMesgStr("[ERROR] 删除字符串头部空格时，申请内存空间失败(DeleteStrSpaceAtHead)\n");
+        WriteMessage2Errorlog("删除字符串头部空格时，申请内存空间失败(DeleteStrSpaceAtHead)\n");
         return 1;
     }
     memset(ptrTmp, 0 , strlen);
@@ -1927,7 +1939,11 @@ void DisplayTotalCash(double total)
     ssize_t ret = 0;
     ret = write(ttyUSBFD, disDat, disDatSize);
     // usleep(60000); //delay 60ms
-    if(ret == -1) PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n");  
+    if(ret == -1) 
+    {
+        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
+        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    } 
 }
 
 /*
@@ -1955,7 +1971,11 @@ void DisplayLEDClear()
     ssize_t ret = 0;
     ret = write(ttyUSBFD, disDat, disDatSize);
     // usleep(40000); //delay 60ms
-    if(ret == -1) PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    if(ret == -1) 
+    {
+        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
+        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    }
 }
 
 
@@ -2037,7 +2057,11 @@ void DisplayLEDTime()
     ssize_t ret = 0;
     ret = write(ttyUSBFD, disDat, disDatSize);
     // usleep(60000); //delay 60ms
-    if(ret == -1) PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    if(ret == -1) 
+    {
+        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
+        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    }
 }
 
 
@@ -2073,7 +2097,11 @@ void DisplayLEDWelcom()
     ssize_t ret = 0;
     ret = write(ttyUSBFD, disDat, disDatSize);
     usleep(60000); //delay 60ms
-    if(ret == -1) PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    if(ret == -1) 
+    {
+        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
+        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    }
 }
 
 
@@ -2155,7 +2183,11 @@ void DisplayLEDTest()
     ssize_t ret = 0;
     ret = write(ttyUSBFD, disDat, disDatSize);
     // usleep(60000); //delay 60ms
-    if(ret == -1) PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    if(ret == -1) 
+    {
+        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
+        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    }
     sleep(1);
 }
 
@@ -2233,7 +2265,11 @@ void DisplayLEDerror(uint8_t dat)
     ssize_t ret = 0;
     ret = write(ttyUSBFD, disDat, disDatSize);
     // usleep(60000); //delay 60ms
-    if(ret == -1) PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    if(ret == -1) 
+    {
+        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
+        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    }
 }
 
 /*
@@ -2265,7 +2301,11 @@ void DisplayLEDLine()
     ssize_t ret = 0;
     ret = write(ttyUSBFD, disDat, disDatSize);
     // usleep(60000); //delay 60ms
-    if(ret == -1) PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    if(ret == -1) 
+    {
+        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
+        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    }
 }
 
 
@@ -2302,7 +2342,11 @@ void TrasferByte2KeyBoard()
     ret = write(ttyUSBFD, disDat2, disDatSize);
     PrintMesgStr("trasfer all done\n");
     sleep(5); //delay 5s
-    if(ret == -1) PrintMesgStr("[ERROR]写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    if(ret == -1) 
+    {
+        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
+        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    }
 }
 
 /*

@@ -38,6 +38,7 @@ void GetYanInfoObject()
     if(yanPathPtr == NULL) 
     {
         PrintMesgStr("[ERROR] 文件名 yan.csv 路径无效\n");
+        WriteMessage2Errorlog("文件名 yan.csv 路径无效\n");
         exit(EXIT_FAILURE);
     }
     //打开yan.dat文件
@@ -45,6 +46,7 @@ void GetYanInfoObject()
     if(filefd == -1)
     {
         PrintMesgStr("[ERROR] 打开 %s 失败\n", yanPathPtr);
+        WriteMessage2Errorlog("打开yan.csv文件失败\n");
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
         exit(EXIT_FAILURE);
     }
@@ -53,6 +55,7 @@ void GetYanInfoObject()
     if(yanstat !=0) //文件不存在或者打开失败
     {
         PrintMesgStr("[ERROR] 获取 yan.csv 文件信息失败\n");
+        WriteMessage2Errorlog("获取 yan.csv 文件信息失败\n");
         PrintMesgStr("[ERROR]  %s\n", strerror(errno));
         exit(EXIT_FAILURE); 
     }
@@ -61,6 +64,7 @@ void GetYanInfoObject()
     if(pfilebuff == NULL) //如果堆空间创建失败
     {
         PrintMesgStr("[ERROR] %s 申请内存空间失败\n", yanPathPtr);
+        WriteMessage2Errorlog("申请内存空间失败\n");
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
         exit(EXIT_FAILURE);
     }
@@ -69,6 +73,7 @@ void GetYanInfoObject()
     if(rflag == -1)
     {
         PrintMesgStr("[ERROR] %s 读取文件失败\n", yanPathPtr);
+        WriteMessage2Errorlog("读取yan.csv文件失败\n");
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
         exit(EXIT_FAILURE);
     }
@@ -114,6 +119,7 @@ void GetTelInfoObject()
     if(telfilefd == -1)
     {
         PrintMesgStr("[ERROR] 打开 %s 失败\n", telPathPtr);
+        WriteMessage2Errorlog("打开tel.csv文件失败\n");
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
         exit(EXIT_FAILURE);
     }
@@ -122,13 +128,15 @@ void GetTelInfoObject()
     int telstat = stat(telPathPtr, &fileTelInfo);
     if(telstat !=0)
     {
-        PrintMesgStr("[ERROR] 打开 %s 失败\n", telPathPtr);
+        PrintMesgStr("[ERROR] 获取 %s 文件信息失败\n", telPathPtr);
+        WriteMessage2Errorlog("获取tel.csv文件信息失败\n");
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
     }
     uint8_t *pfileteldatbuff = (uint8_t*)malloc(fileTelInfo.st_size);
     if(pfileteldatbuff == NULL)
     {
         PrintMesgStr("[ERROR] 申请 %s 内存空间失败\n", telPathPtr);
+        WriteMessage2Errorlog("申请 pfileteldatbuff 内存空间失败\n");
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
         exit(EXIT_FAILURE);
     }
@@ -136,6 +144,7 @@ void GetTelInfoObject()
     if(rtelflag == -1)
     {
         PrintMesgStr("[ERROR] 读取 %s 失败\n", telPathPtr);
+        WriteMessage2Errorlog("读取tel.csv文件失败\n");
         PrintMesgStr("[ERROR] %s\n", strerror(errno));
         
         exit(EXIT_FAILURE);
@@ -145,6 +154,7 @@ void GetTelInfoObject()
     if(ptel == NULL)
     {
         PrintMesgStr("[ERROR] ptel指向无效的内存地址，程序终止\n");
+        WriteMessage2Errorlog("ptel指向无效的内存地址，程序终止\n");
         exit(EXIT_FAILURE);
     }
     // for(uint8_t ii=0; ii<maxMemberItem; ii++)

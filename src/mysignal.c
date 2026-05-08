@@ -51,6 +51,8 @@ void SigProcHandlerClean(int sig)
     SQLite3Close(g_sqlite);// 关闭数据库
     PrintMesgStr("[NOTICE] 关闭数据库\n");
     PrintMesgStr("[NOTICE] 有缘江湖再见！\n");
+    WriteMessage2Errorlog("前清理结束，程序退出\n");
+    CloseLogFile(); //关闭日志文件
     fflush(stdout);
     exit(EXIT_SUCCESS);
 }
@@ -62,6 +64,7 @@ void SigProcHandlerRestart(int sig)
     // execvp 会替换当前进程，若执行成功则不会返回
     execvp(g_program_path, g_argv); 
     PrintMesgStr("[ERROR] 重新启动执行失败\n");   
+    WriteMessage2Errorlog("重新启动执行失败\n");
 }
 
 //信号SIGUSR1处理函数, 定位多功能显示，根据g_funMode的值，实现相应的功能
@@ -88,6 +91,7 @@ void SigProcHandlerAlarm(int sig)
     if(alarmtt < 1) //重复发送会员信息，激活码牌机，超2次停止，认为码牌关机
     {    
         PrintMesgStr("[ERROR] linux ------- mapai 丢失心跳信号 %d times\n", alarmtt+1);
+        WriteMessage2Errorlog("丢失心跳信号\n");
         // TransferMembers(USBHIDdat_MSG, GetMemberOrder());//发送会员信息，以激活码牌机响应
         // PrintMesgStr("[WARNING]linux ------- mapai Ttransfer member message to active mapai with USBHID\n");
         alarm(3); //开启3秒后再次提醒，一直重复
@@ -104,6 +108,7 @@ void SigProcHandlerAlarm(int sig)
         alarmTime = 0; //清零复位报警计数
         pthread_mutex_unlock(&mtxValueCount);
     // TransferMembers(&USBHIDdat_MSG, GetMemberOrder());//发送会员信息，以激活码牌机响应
-        PrintMesgStr("[ERROR] linux ------- mapai 心跳信号持续丢失，码牌机或许关机离线，显示模块切换，当前模式：%d\n", g_funMode);
+        PrintMesgStr("[ERROR] linux ------- mapai 心跳信号持续丢失，码牌机或许关机离线，LED显示状态切换，当前模式：%d\n", g_funMode);
+        WriteMessage2Errorlog("心跳信号持续丢失，码牌机或许关机离线，LED显示状态切换\n");
     }
 }

@@ -20,27 +20,6 @@ createtime TEXT NOT NULL);";
 
 const char* selectMsgStr = "SELECT * FROM bill;";
 
-// 回调函数：用于处理 SELECT 查询的结果
-// 每读取一行数据，该函数会被调用一次
-// int SQLite3CallbackGetRow(void *data, int argc, char **argv, char **azColName) 
-// {
-//     // int i;
-//     // fprintf(stderr, "%s: ", (const char*)data);
-    
-//     // for(i = 0; i < argc; i++) 
-//     // {
-//     //     printf("%s = %s\n", azColName[i], argv[i] ? argv[i] : "NULL");
-//     // }
-//     // printf("\n");
-//     // g_rowCount = argc;
-//     return 1;
-// }
-
-// int SQLite3CallbackDeleteRow(void *data, int argc, char **argv, char **azColName)
-// {
-
-// }
-
 //OPEN
 int SQLite3Open()
 {
@@ -49,13 +28,15 @@ int SQLite3Open()
     if(ret)
     {
         PrintMesgStr("[ERROR] 打开数据库失败： %s\n", sqlite3_errmsg(g_sqlite));
+        WriteMessage2Errorlog("打开数据库失败\n");
         return 1;
     }
     PrintMesgStr("[NOTICE] 打开数据库成功\n");
     ret = sqlite3_exec(g_sqlite, createTableStr, NULL, 0, &g_errMsgPtr);
     if(ret != SQLITE_OK) 
     {
-        PrintMesgStr("[ERROR] 数据库执行错误 %s\n", g_errMsgPtr);
+        PrintMesgStr("[ERROR] 数据表创建失败 %s\n", g_errMsgPtr);
+        WriteMessage2Errorlog("数据表创建失败\n");
         sqlite3_free(g_errMsgPtr);
     } else 
     {

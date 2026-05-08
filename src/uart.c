@@ -52,6 +52,7 @@ int16_t InitUart(int16_t fd, speed_t speed)
     if (tcsetattr(fd, TCSANOW, &tty) != 0) 
     {
         PrintMesgStr("[ERROR] %i from tcsetattr: %s\n", errno, strerror(errno));
+        WriteMessage2Errorlog("保存串口配置错误\n");
     } 
     return 0;
 }

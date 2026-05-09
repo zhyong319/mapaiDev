@@ -192,13 +192,13 @@ void TransferUSBHIDKey(void *msg, uint8_t keyvalue)
 {
     GenerateUSBHIDKeyPressMsg(msg, keyvalue);
     USBHIDtransferDat(msg);
-    usleep(1000);
+    usleep(7000);
     GenerateUSBHIDKeyReleaseMsg(msg);
     USBHIDtransferDat(msg);
     if(keyvalue == USBHIDKEY_CONFIRM) //是确认键
     usleep(700000);
     else 
-    usleep(3000);
+    usleep(12000);
 
 }
 
@@ -1355,10 +1355,10 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
         for(uint16_t loopCount=0; loopCount<3; loopCount++) 
         { //在模拟键盘发送其他金额含小数点时，先用USB的模式发送000并回车，激活码牌机
             TransferUSBHIDKey(activeMsg, USBHIDKEY_0);
-            usleep(15000);
+            // usleep(15000);
         }  
         TransferUSBHIDKey(activeMsg, USBHIDKEY_CONFIRM);  
-        usleep(50000); //延时不可缺少  
+        // usleep(50000); //延时不可缺少  
         free(activeMsg); 
     }
 
@@ -1378,10 +1378,10 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
             for(uint16_t loopCount=0; loopCount<3; loopCount++)
             {
                 TransferUSBHIDKey(pre999MSG, USBHIDKEY_9); 
-                usleep(15000);
+                // usleep(15000);
             }
             TransferUSBHIDKey(pre999MSG, USBHIDKEY_CONFIRM);  //确认 
-            usleep(50000); //延时不可缺少 
+            // usleep(50000); //延时不可缺少 
         }
         free(pre999MSG);
         PrintMesgStr("[NOTICE] linux ------- mapai 金额拆分处理完成\n");

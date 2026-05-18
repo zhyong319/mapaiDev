@@ -100,7 +100,9 @@ enum _DISPLAYVALUES
     DIS_LED_pot = 0x80,
     DIS_LED_R = 0x07,
     DIS_LED_E = 0x2F,
-    DIS_LED_A = 0x77
+    DIS_LED_A = 0x77,
+    DIS_LED_n = 0x64,
+    DIS_LED_d = 0x7C
 };
 
 extern struct __COMMAND mapaiCommand;

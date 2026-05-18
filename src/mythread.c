@@ -1235,7 +1235,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                     PrintMesgStr("[NOTICE] linux >>>>>>> mapai 小票数据传输开始 ...\n");
                     CacelRepeateTrsfer();
                     uint16_t machItem =  MatchEAN13CODE(pBillinfo, pyaninfo); //匹配条码，并向码牌机传输数据
-                    DisplayTotalCash(pBillinfo->totalPrice); //让键盘显示屏显示小票总金额
+                    // DisplayTotalCash(pBillinfo->totalPrice); //（已放到线程尾进行）让键盘显示屏显示小票总金额,
                     PrintMesgStr("[NOTICE] linux ------- mapai 小票数据传输完成\n");
                     PrintMesgStr("%-s", " Bill Content\n");
                     printf("%-s\n", "=========================================================");
@@ -1354,6 +1354,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 pthread_mutex_lock(&mtxValueCount);
                 isTrasferMode = 0; //正在向码牌机传输数据标志位清零
                 pthread_mutex_unlock(&mtxValueCount);
+                DisplayTotalCash(pBillinfo->totalPrice); //让键盘显示屏显示小票总金额
                 //CASE 2代码处理结束
                 break;
                                

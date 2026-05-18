@@ -71,10 +71,19 @@ void SigProcHandlerRestart(int sig)
 void SigProcHandlerMode(int sig)
 {
     pthread_mutex_lock(&mtxDisStatus);
-    g_funMode++;
-    if(g_funMode > 2) 
+    switch(g_funMode)
     {
-        g_funMode = 0;
+        case 0:
+            g_funMode = 1;
+            break;
+        
+        case 1:
+            g_funMode = 0;
+            break;
+        
+        default:
+            g_funMode = 0;
+            break;
     }
     pthread_mutex_unlock(&mtxDisStatus);
     PrintMesgStr("[NOTICE] 当前显示模式：%d\n", g_funMode);

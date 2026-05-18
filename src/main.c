@@ -432,42 +432,59 @@ int main(int argc, char *argv[])
                 task = 0;
                 taskCount[2]++; 
                 if(taskCount[2] == TASKCOUNTMAXVALUE) taskCount[2] = 0xff; //计数到指定值后，置0XFF，计数值不能为0xff
-                u_int16_t ret = 0;
-                for(uint8_t ii=0; ii<THREADMAXNUM; ii++)
+                static u_int16_t ret = 0; //记录每次比对结果
+                static uint8_t ii=0; //记录当前是几次循环查询
+                switch(ii)
                 {
-                    if(pthread_kill(threadID[ii], 0) == 0) //检测线程是否存活，0表示存活
-                    {
-                        ret <<= 1; //向左移1位
-                        ret |= 1; //最右位置1
-                    }
-                    else
-                    {
-                        ret <<= 1;
-                    }
-                }
-                uint16_t mask = (1 << THREADMAXNUM) - 1;
-                if(ret<mask) //0X1f值为二进制11111，如果线程增加，此值也需要相应的更改
-                { //如果有一个或者多个线程没有崩溃了，程序停止运行并退出
-                    DisplayLEDerror(ret); //向LED屏显示Exxx代码
-                    PrintMesgStr("[ERROR] 有一个或者多个线程崩溃了，错误码：0x%04x\n",ret);
-                    WriteMessage2Errorlog("有一个或者多个线程崩溃了\n");
-                    PrintMesgStr("[NOTIC] 程序将重新启动，请稍候\n");
-                    pthread_t pid = pthread_self(); //获取本线程的PID
-                    pthread_kill(pid, SIGHUP); //发送SIGHUP信号，让程序重新启动
-                    /*
-                    添加线程存活检查机制：
-                    1、修改 THREADMAXNUM 宏定义
-                    2、在线程处理函数中添加 threadID[x] = pthread_self() 函数
-                    3、修改 THREADALLLIVESTATUS 宏定义数值
-                    */
-                }
-                break;
+                    case 0: //usbhid
+                    case 1: //ttyusb
+                    case 2: //ttyS0rx
+                    case 3: //socket
+                    case 4: //filemodify
+                        if(pthread_kill(threadID[ii], 0) == 0) //检测线程是否存活，0表示存活
+                        {
+                            ret <<= 1; //向左移1位
+                            ret |= 1; //最右位置1
+                        }
+                        else
+                        {
+                            ret <<= 1;
+                        }
+                        ii++;
+                        usleep(100000); //延时 100ms 避免频繁刷新
+                        break;
+                    
+                    case THREADMAXNUM:
+                        ii = 0; //重置状态
+                        uint16_t mask = (1 << THREADMAXNUM) - 1;
+                        if(ret<mask) //0X1f值为二进制11111，如果线程增加，此值也需要相应的更改
+                        { //如果有一个或者多个线程没有崩溃了，程序停止运行并退出
+                            DisplayLEDerror(ret); //向LED屏显示Exxx代码
+                            PrintMesgStr("[ERROR] 有一个或者多个线程崩溃了，错误码：0x%04x\n",ret);
+                            WriteMessage2Errorlog("有一个或者多个线程崩溃了\n");
+                            PrintMesgStr("[NOTIC] 程序将重新启动，请稍候\n");
+                            pthread_t pid = pthread_self(); //获取本线程的PID
+                            pthread_kill(pid, SIGHUP); //发送SIGHUP信号，让程序重新启动
+                            /*
+                            添加线程存活检查机制：
+                            1、修改 THREADMAXNUM 宏定义
+                            2、在线程处理函数中添加 threadID[x] = pthread_self() 函数
+                            3、修改 THREADALLLIVESTATUS 宏定义数值
+                            */
+                        }
+                        break;
+                    
+                    default:
+                        ii = 0; //重置状态
+                        break;
 
+                }// case3代码段内switch结束
+                
             default:
+                task = 0;
                 break;
-        }
-        //避免频繁刷新
-        usleep(80000); //延时 50ms 避免频繁刷新
+        } //最外层switch结束
+        
     } //while end
     return 0;    
 }

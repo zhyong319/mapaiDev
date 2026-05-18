@@ -231,8 +231,10 @@ void* TTYS0RxThreadProcess(void *msg)
                     {
                         case 0x1A: //上电获取版本信息，设备信息等
                             CacelRepeateTrsfer();    
-                            UpdateMapaiStatus(mapaiCommand.mode, &mapaiStatus);      
-                            memset(ttyS0_repeatMSG, 0, sizeof(MSG)); 
+                            UpdateMapaiStatus(mapaiCommand.mode, &mapaiStatus); 
+                            pthread_mutex_lock(&mtxCPYdata);     
+                            memset(ttyS0_repeatMSG, 0, sizeof(MSG)+ sizeof(uint8_t) * TTYS0RXBUFFSIZE); 
+                            pthread_mutex_unlock(&mtxCPYdata);
                             GenerateVersionMsg(ttyS0_verMSG);  
                             usleep(5000);
                             TTYtransferDatWithout(ttyS0_verMSG);
@@ -240,8 +242,10 @@ void* TTYS0RxThreadProcess(void *msg)
                         
                         case 0x1C: //RESET
                             CacelRepeateTrsfer();
-                            UpdateMapaiStatus(mapaiCommand.mode, &mapaiStatus);                          
-                            memset(ttyS0_repeatMSG, 0, sizeof(MSG)); 
+                            UpdateMapaiStatus(mapaiCommand.mode, &mapaiStatus);
+                            pthread_mutex_lock(&mtxCPYdata);                          
+                            memset(ttyS0_repeatMSG, 0, sizeof(MSG)+ sizeof(uint8_t) * TTYS0RXBUFFSIZE); 
+                            pthread_mutex_unlock(&mtxCPYdata);
                             GenerateInitMsg(ttyS0_initMSG);   
                             usleep(5000);                         
                             TTYtransferDatWithout(ttyS0_initMSG);                        
@@ -252,7 +256,9 @@ void* TTYS0RxThreadProcess(void *msg)
                             usleep(5000);                         
                             TTYtransferDat(ttyS0_ackMSG);
                             //复制ttyS0_askMSG结构体，在主程序中，每隔1秒创建一个线程再次回复
-                            memcpy(ttyS0_repeatMSG, ttyS0_ackMSG, sizeof(MSG));
+                            pthread_mutex_lock(&mtxCPYdata);
+                            memcpy(ttyS0_repeatMSG, ttyS0_ackMSG, sizeof(MSG)+ sizeof(uint8_t) * TTYS0RXBUFFSIZE);
+                            pthread_mutex_unlock(&mtxCPYdata);
                             alarm(10); //10秒后，无再次巡问，则发送会员号码激活码牌
                             pthread_mutex_lock(&mtxDisStatus);
                             if(g_funMode == 2)  //处于显示--------状态时
@@ -1250,79 +1256,82 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                         else printf("%-s\n", "---------------------------------------------------------");
                     }
                     fflush(stdout); //强制刷新日志
-                
                     //开始mysql写入事务
                     PrintMesgStr("[NOTICE] 数据库写入开始\n");
-                    if(sqlite3_exec(g_sqlite, startStr, NULL, 0, &g_errMsgPtr) != SQLITE_OK)
-                    {
+                    mysqlWriteFailed = 0; //清零错误标志
+                    int ret = 0; //清零返回值
+                    if(sqlite3_exec(g_sqlite, startStr, NULL, 0, &g_errMsgPtr) != SQLITE_OK) //事务开始
+                    {//事务出错
                         PrintMesgStr("[ERROR] 数据库写入事务开始出错，代码： %s\n", g_errMsgPtr);
                         mysqlWriteFailed = 1; //置位错误标志
+                        WriteMessage2Errorlog("<正常销售>数据库开始事务出错，本次数据库写入结束\n");
+                        goto END_IF_BLOCK; //跳转
                     }
-                    else 
-                    {
-                        mysqlWriteFailed = 0; //清零错误标志
-                    }
-                    int ret = 0;
-                    sqlite3_stmt* stmtInsert;
+                    sqlite3_stmt* stmtInsert = NULL;
                     const char* insertStr = "INSERT INTO bill (rxbyte, id, name, contex, ean13, quantity, price, subtotal, createtime) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'));";
-                    ret = sqlite3_prepare_v2(g_sqlite, insertStr, -1, &stmtInsert, NULL);
+                    ret = sqlite3_prepare_v2(g_sqlite, insertStr, -1, &stmtInsert, NULL);  //准备编译字串                
                     if(ret != SQLITE_OK)
                     {
                         PrintMesgStr("[ERROR] 数据库执行准备出错，代码：%s\n", sqlite3_errmsg(g_sqlite));
+                        WriteMessage2Errorlog("<正常销售>数据库字串准备时出错，取消本次数据库写入操作\n");
                         mysqlWriteFailed = 1;
+                        sqlite3_finalize(stmtInsert); //释放SQL对象
+                        stmtInsert = NULL;
+                        goto END_IF_BLOCK; //跳转
                     }
-                    for(uint16_t ii=0; ii<pBillinfo->totalItem; ii++)
-                    {   //写入SQLITE3数据库
-                        if(!mysqlWriteFailed) //开始事务无错误时
-                        { 
-                        if(ret == SQLITE_OK)
-                        { //邦定SQL命令的参数
-                                int retbind = 0;
-                                uint8_t bitBindFlag = 0;
-                                retbind = sqlite3_bind_int(stmtInsert, 1, pmsg->len);
-                                if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-                                retbind = sqlite3_bind_text(stmtInsert, 2, (char*)pBillinfo->billSN, -1, SQLITE_STATIC);
-                                if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-                                retbind = sqlite3_bind_text(stmtInsert, 3, (char*)gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].nameStr, name_utf8_buff), -1, SQLITE_STATIC);
-                                if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-                                retbind = sqlite3_bind_text(stmtInsert, 4, (char*)gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].contex, contex_utf8_buff), -1, SQLITE_STATIC);
-                                if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-                                retbind = sqlite3_bind_text(stmtInsert, 5, (char*)pBillinfo->itemInfo[ii].ean13Code, -1, SQLITE_STATIC);
-                                if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-                                retbind = sqlite3_bind_int(stmtInsert, 6, pBillinfo->itemInfo[ii].quantity);
-                                if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-                                retbind = sqlite3_bind_double(stmtInsert, 7, pBillinfo->itemInfo[ii].price);
-                                if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-                                retbind = sqlite3_bind_double(stmtInsert, 8, pBillinfo->itemInfo[ii].subTotal);
-                                if(bitBindFlag > 0) 
-                                {
-                                    mysqlWriteFailed = 1; //邦定时有一位报错，则置位
-                                    PrintMesgStr("[ERROR] 数据库参数邦定出错\n");
-                                }
-                        }
-                        else 
-                        {
-                                mysqlWriteFailed = 1; // 置位失败标志
-                            }
-                            if(!mysqlWriteFailed)
+                    else //开始邦定参数编译
+                    {
+                        for(uint16_t ii=0; ii<pBillinfo->totalItem; ii++)
+                        {   //写入SQLITE3数据库
+                            
+                            int retbind = 0;
+                            uint8_t bitBindFlag = 0;
+                            retbind = sqlite3_bind_int(stmtInsert, 1, pmsg->len);
+                            if(retbind != SQLITE_OK) bitBindFlag = (bitBindFlag | 1) <<  1;
+                            retbind = sqlite3_bind_text(stmtInsert, 2, (char*)pBillinfo->billSN, -1, SQLITE_STATIC);
+                            if(retbind != SQLITE_OK) bitBindFlag = (bitBindFlag | 1) <<  2;
+                            retbind = sqlite3_bind_text(stmtInsert, 3, (char*)gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].nameStr, name_utf8_buff), -1, SQLITE_STATIC);
+                            if(retbind != SQLITE_OK) bitBindFlag = (bitBindFlag | 1) <<  3;
+                            retbind = sqlite3_bind_text(stmtInsert, 4, (char*)gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].contex, contex_utf8_buff), -1, SQLITE_STATIC);
+                            if(retbind != SQLITE_OK) bitBindFlag = (bitBindFlag | 1) <<  4;
+                            retbind = sqlite3_bind_text(stmtInsert, 5, (char*)pBillinfo->itemInfo[ii].ean13Code, -1, SQLITE_STATIC);
+                            if(retbind != SQLITE_OK) bitBindFlag = (bitBindFlag | 1) <<  5;
+                            retbind = sqlite3_bind_int(stmtInsert, 6, pBillinfo->itemInfo[ii].quantity);
+                            if(retbind != SQLITE_OK) bitBindFlag = (bitBindFlag | 1) <<  6;
+                            retbind = sqlite3_bind_double(stmtInsert, 7, pBillinfo->itemInfo[ii].price);
+                            if(retbind != SQLITE_OK) bitBindFlag = (bitBindFlag | 1) <<  7;
+                            retbind = sqlite3_bind_double(stmtInsert, 8, pBillinfo->itemInfo[ii].subTotal);
+                            if(bitBindFlag > 0) 
                             {
-                                ret = sqlite3_step(stmtInsert); //执行SQL
-                                if(ret != SQLITE_DONE) 
-                                {
-                                    PrintMesgStr("数据库执行失败，代码：%s\n", sqlite3_errmsg(g_sqlite));
-                                    mysqlWriteFailed = 1;
-                                }
-                                ret = sqlite3_reset(stmtInsert); //重置
-                                if(ret != SQLITE_OK) 
-                                {
-                                    PrintMesgStr("数据库重置失败，代码：%s\n", sqlite3_errmsg(g_sqlite));
-                                    mysqlWriteFailed = 1;
-                                }
+                                mysqlWriteFailed = 1; //邦定时有一位报错，则置位,
+                                PrintMesgStr("[ERROR] 数据库参数邦定操作时有出错\n");
+                                WriteMessage2Errorlog("<正常销售>数据库参数邦定操作时有出错\n");
+                                sqlite3_finalize(stmtInsert); //释放SQL对象
+                                goto END_IF_BLOCK; //跳转
                             }
-                        }
-                        else break; //跳出FOR循环                       
-                    } //for 循环结束
+                            ret = sqlite3_step(stmtInsert); //执行SQL
+                            if(ret != SQLITE_DONE) 
+                            {
+                                PrintMesgStr("数据库执行写入失败，代码：%s\n", sqlite3_errmsg(g_sqlite));
+                                mysqlWriteFailed = 1;
+                                WriteMessage2Errorlog("<正常销售>数据库执行写入出错\n");
+                                sqlite3_finalize(stmtInsert); //释放SQL对象
+                                goto END_IF_BLOCK; //跳转
+                            }
+                            ret = sqlite3_reset(stmtInsert); //重置
+                            if(ret != SQLITE_OK) 
+                            {
+                                PrintMesgStr("数据库重置失败，代码：%s\n", sqlite3_errmsg(g_sqlite));
+                                mysqlWriteFailed = 1;
+                                WriteMessage2Errorlog("<正常销售>数据库重置出错\n");
+                                sqlite3_finalize(stmtInsert); //释放SQL对象
+                                goto END_IF_BLOCK; //跳转
+                            }
+                                             
+                        } //for 循环结束
+                    }
                     ret = sqlite3_finalize(stmtInsert); //释放SQL对象
+                    stmtInsert = NULL;
                     if(ret != SQLITE_OK) 
                     {
                         PrintMesgStr("[ERROR] 数据库最终确定失败，代码： %s\n", sqlite3_errmsg(g_sqlite));
@@ -1340,14 +1349,14 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                         sqlite3_exec(g_sqlite, commitStr, NULL, 0, &g_errMsgPtr);  //提交事务 
                         PrintMesgStr("[SUCCESS] 数据库数据写入最终状态 [ 提交 ]\n");     
                     }
-                    
+                END_IF_BLOCK:; //goto语句跳转到此处 
                 }
                 pthread_mutex_lock(&mtxValueCount);
                 isTrasferMode = 0; //正在向码牌机传输数据标志位清零
                 pthread_mutex_unlock(&mtxValueCount);
                 //CASE 2代码处理结束
                 break;
-            
+                               
             default:
                 stepStatus = 0;
                 break;

@@ -198,7 +198,7 @@ void TransferUSBHIDKey(void *msg, uint8_t keyvalue)
     if(keyvalue == USBHIDKEY_CONFIRM) //是确认键
     usleep(700000);
     else 
-    usleep(12000);
+    usleep(10000);
 
 }
 
@@ -1352,7 +1352,7 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
         MSG* activeMsg = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * USBHIDKEYDATASIZE);
         if(activeMsg == NULL) { PrintMesgStr("[ERROR] 申请activeMsg内存空间失败\n"); WriteMessage2Errorlog("申请activeMsg内存空间失败\n");}
         activeMsg->fd = USBHIDFD;
-        for(uint16_t loopCount=0; loopCount<3; loopCount++) 
+        for(uint16_t loopCount=0; loopCount<1; loopCount++) 
         { //在模拟键盘发送其他金额含小数点时，先用USB的模式发送000并回车，激活码牌机
             TransferUSBHIDKey(activeMsg, USBHIDKEY_0);
             // usleep(15000);

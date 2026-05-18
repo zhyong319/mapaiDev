@@ -60,6 +60,7 @@ pthread_mutex_t mtxValueCount; //普通变量锁
 
 pthread_mutex_t mtxUSBdat; //USB数据锁
 pthread_mutex_t mtxMapaidat; //码码牌机数据锁
+pthread_mutex_t mtxCPYdata; //复制数据时加锁
 uint16_t DEBUG; //调试开关
 // #define DEBUG //打开调试信息
 
@@ -131,6 +132,7 @@ int main(int argc, char *argv[])
 
     MutexInit(&mtxUSBdat);
     MutexInit(&mtxMapaidat);
+    MutexInit(&mtxCPYdata);
     /*------ SQLite3 ------*/
     if(SQLite3Open()) //失败，直接退出程序
     {
@@ -175,7 +177,7 @@ int main(int argc, char *argv[])
     ttyS0_ackMSG->fd = ttyS0FD;
     ttyS0_verMSG->fd = ttyS0FD;
     ttyS0_initMSG->fd = ttyS0FD;
-    memcpy(ttyS0_copy, ttyS0_MSG, sizeof(MSG)); //复制生成一个ttyS0副本，方便后续模拟键盘数据发送到码牌机
+    memcpy(ttyS0_copy, ttyS0_MSG, sizeof(MSG) + sizeof(uint8_t) * TTYS0RXBUFFSIZE); //复制生成一个ttyS0副本，方便后续模拟键盘数据发送到码牌机
 
     // OpenUart(UART1, &ttyS1FD);//ttyS1接口接收收银机小票数据
     // InitUart(ttyS1FD, B115200);
@@ -421,7 +423,7 @@ int main(int argc, char *argv[])
                 else
                     {
                         stepRepeatMSGCount = 0;
-                        memset(ttyS0_repeatMSG, 0, sizeof(MSG)); //清空ttyS0_repeatMSG信息
+                        memset(ttyS0_repeatMSG, 0, sizeof(MSG) + sizeof(uint8_t) * TTYS0RXBUFFSIZE); //清空ttyS0_repeatMSG信息
                     }
                 break;
 
@@ -465,7 +467,7 @@ int main(int argc, char *argv[])
                 break;
         }
         //避免频繁刷新
-        usleep(50000); //延时 50ms 避免频繁刷新
+        usleep(80000); //延时 50ms 避免频繁刷新
     } //while end
     return 0;    
 }

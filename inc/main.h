@@ -51,6 +51,7 @@ extern pthread_mutex_t mtxDisStatus;
 extern pthread_mutex_t mtxValueCount;
 extern pthread_mutex_t mtxUSBdat;
 extern pthread_mutex_t mtxMapaidat;
+extern pthread_mutex_t mtxCPYdata;
 extern uint16_t DEBUG;
 extern char** g_argv; //保存传入的参数
 extern char* g_program_path; //保存传入的程序路径

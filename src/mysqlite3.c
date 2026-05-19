@@ -2,7 +2,6 @@
 #include "mysqlite3.h"
 
 sqlite3* g_sqlite = NULL;
-sqlite3_stmt* g_stmtDelete;
 int g_rowCount = 0;
 char* g_errMsgPtr = NULL;
 const char* dbFileNamePtr = "mapai.sqlite";

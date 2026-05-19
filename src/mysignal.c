@@ -1,7 +1,7 @@
 #include "mysignal.h"
 #include "main.h"
 //信号SIGINT处理函数，程序退出时清理
-void SigProcHandlerClean(int sig)
+void SigProcHandlerClean(const int sig)
 {
     PrintMesgStr("[NOTICE] 正在准备退出前的清理任务\n");
 
@@ -58,7 +58,7 @@ void SigProcHandlerClean(int sig)
 }
 
 //信号SIGHUP处理函数，让程序重新启动
-void SigProcHandlerRestart(int sig)
+void SigProcHandlerRestart(const int sig)
 {
     PrintMesgStr("[NOTICE] 收到SIGHUP信号，程序将重新启动\n");
     // execvp 会替换当前进程，若执行成功则不会返回
@@ -68,7 +68,7 @@ void SigProcHandlerRestart(int sig)
 }
 
 //信号SIGUSR1处理函数, 定位多功能显示，根据g_funMode的值，实现相应的功能
-void SigProcHandlerMode(int sig)
+void SigProcHandlerMode(const int sig)
 {
     pthread_mutex_lock(&mtxDisStatus);
     switch(g_funMode)
@@ -91,7 +91,7 @@ void SigProcHandlerMode(int sig)
 
 
 //在proc.c程序，间巡10秒后无再次响应，则函数启动，发送会员号码，激活码牌
-void SigProcHandlerAlarm(int sig) 
+void SigProcHandlerAlarm(const int sig) 
 {
     int alarmtt = 0;
     pthread_mutex_lock(&mtxValueCount);

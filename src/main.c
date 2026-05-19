@@ -258,25 +258,19 @@ int main(int argc, char *argv[])
         exit(EXIT_FAILURE);
     }
     PrintMesgStr("[OK] 创建USB HID通讯线程成功\n");
-    PrintMesgStr("[OK] 复位USB HID模块 ...\n");
     GenerateUSBHIDResetMsg(USBHIDdat_MSG); //软件复位USB HID
     USBHIDtransferDat(USBHIDdat_MSG);
+    PrintMesgStr("[OK] 复位USB HID模块\n");
     sleep(2);
-    PrintMesgStr("[NOTICE] 正在等待USB HID模块响应回复 ...\n");
-    // do
-    // {
-        GenerateUSBHIDCmdGetInfoMsg(USBHIDdat_MSG); //获取USB HID 芯片版本、状态等信息
-        USBHIDtransferDat(USBHIDdat_MSG);
-        sleep(3);
-        if(ttyUSBHID_MSG->buff[6] == 0) 
-        {
-            PrintMesgStr("[WARNING] USB HID模块没有响应回复，跳过该检查\n");
-            WriteMessage2Errorlog("USB HID模块没有响应回复，跳过该检查\n");
-        }
-        if(ttyUSBHID_MSG->buff[6] == 1) PrintMesgStr("[OK] USB HID模块连接成功\n");
-
-        
-    // } while (ttyUSBHID.buff[6] == 0);
+    PrintMesgStr("[NOTICE] 等待USB HID模块响应回复\n");
+    GenerateUSBHIDCmdGetInfoMsg(USBHIDdat_MSG); //获取USB HID 芯片版本、状态等信息
+    USBHIDtransferDat(USBHIDdat_MSG);
+    sleep(3);
+    if(ttyUSBHID_MSG->buff[6] == 0) 
+    {
+        PrintMesgStr("[WARNING] USB HID模块没有响应回复，跳过该检查\n");
+    } else if(ttyUSBHID_MSG->buff[6] == 1) PrintMesgStr("[OK] USB HID模块连接成功\n");
+        else PrintMesgStr("[WARNING] USB HID未知故障，0x%x\n", ttyUSBHID_MSG->buff[6]);
 
     //创建文件是否修改检查线程，检查yan.dat与tel.dat文件
     GetFilePath(argc, argv); //获取传入main函数的yan.dat与tel.dat路径字符串

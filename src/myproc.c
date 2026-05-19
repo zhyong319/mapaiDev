@@ -28,7 +28,7 @@ uint8_t GetKeyOrder(void)
 }
 
 //将当前的包计数与码牌机的同步
-void SyncKeyOrder(uint8_t nOrder)
+void SyncKeyOrder(const uint8_t nOrder)
 {   
     keyOrder = nOrder;
     keyOrder++;//自加1，为下次做准备
@@ -59,7 +59,7 @@ uint16_t GetMemberOrder(void)
 }
 
 //分析码牌机过来的数据命令
-void AnalysisMAPAICommand(uint8_t *pdat)
+void AnalysisMAPAICommand(const uint8_t *pdat)
 {
     uint16_t ii = 0;
     memset(&mapaiCommand, 0, sizeof(mapaiCommand));
@@ -79,52 +79,54 @@ void AnalysisMAPAICommand(uint8_t *pdat)
 }
 
 //将ASCLL码转为USBHID键值
-uint8_t ConvertASCLL2USBHID(uint8_t keyvalue)
+
+int8_t ConvertASCLL2USBHID(const int8_t keyvalue)
 {
+    uint8_t usbHIDkeyValue = keyvalue;
     switch (keyvalue)
     {
         case 0x30:
-            keyvalue = USBHIDKEY_0;
+            usbHIDkeyValue = USBHIDKEY_0;
             break;
         case 0x31:
-            keyvalue = USBHIDKEY_1;
+            usbHIDkeyValue = USBHIDKEY_1;
             break;
         case 0x32:
-            keyvalue = USBHIDKEY_2;
+            usbHIDkeyValue = USBHIDKEY_2;
             break;
         case 0x33:
-            keyvalue = USBHIDKEY_3;
+            usbHIDkeyValue = USBHIDKEY_3;
             break;
         case 0x34:
-            keyvalue = USBHIDKEY_4;
+            usbHIDkeyValue = USBHIDKEY_4;
             break;
         case 0x35:
-            keyvalue = USBHIDKEY_5;
+            usbHIDkeyValue = USBHIDKEY_5;
             break;
         case 0x36:
-            keyvalue = USBHIDKEY_6;
+            usbHIDkeyValue = USBHIDKEY_6;
             break;
         case 0x37:
-            keyvalue = USBHIDKEY_7;
+            usbHIDkeyValue = USBHIDKEY_7;
             break;
         case 0x38:
-            keyvalue = USBHIDKEY_8;
+            usbHIDkeyValue = USBHIDKEY_8;
             break;
         case 0x39:
-            keyvalue = USBHIDKEY_9;
+            usbHIDkeyValue = USBHIDKEY_9;
             break;
         case 0x17:
-            keyvalue = USBHIDKEY_CONFIRM;
+            usbHIDkeyValue = USBHIDKEY_CONFIRM;
             break;
         default:
+            usbHIDkeyValue = keyvalue;
             break;
     }
-
-    return keyvalue;
+    return usbHIDkeyValue;
 }
 
 //生成按下USB HID 键值
-void GenerateUSBHIDKeyPressMsg(void *msg, uint8_t keyvalue)
+void GenerateUSBHIDKeyPressMsg(void *msg, const uint8_t keyvalue)
 {
     pthread_mutex_lock(&mtxUSBdat);
     MSG *pmsg = (MSG*)msg;
@@ -573,7 +575,7 @@ void GeneratePeriodResponseMsg(void *msg) //用6步生成 <周期应答> 数据
 }
 
 //生成 <按键 按下> 数据
-void GenerateKeyPressMsg(void *msg, uint8_t key) //生成 <按键 按下> 数据
+void GenerateKeyPressMsg(void *msg, const uint8_t key) //生成 <按键 按下> 数据
 {
 //   02    |  00 06  |  05 |  A3   |   00 00 01 1F   |   03 |  4D   |   数据第三字节01:按下， 00：释放
 //   ======|=========|=====|=======|=================|======|=======|   数据第四字节1F 键值
@@ -662,7 +664,7 @@ void GenerateKeyPressMsg(void *msg, uint8_t key) //生成 <按键 按下> 数据
 
 
 //生成 <按键 松开> 数据
-void GenerateKeyReleaseMsg(void *msg, uint8_t key) //生成 <按键 松开> 数据
+void GenerateKeyReleaseMsg(void *msg, const uint8_t key) //生成 <按键 松开> 数据
 {
 //   02    |  00 06  |  05 |  A3   |   00 00 00 1F   |   03 |  4D   |   数据第三字节01:按下， 00：释放
 //   ======|=========|=====|=======|=================|======|=======|   数据第四字节1F 键值
@@ -756,7 +758,7 @@ void GenerateKeyReleaseMsg(void *msg, uint8_t key) //生成 <按键 松开> 数�
 // }
 
 //判断是否是退货单， 0=不是  1=是
-uint8_t IsReturnBill(uint8_t *pdat)
+uint8_t IsReturnBill(const uint8_t *pdat)
 {
     uint16_t iCount = 0;
     uint8_t stepStatus = 0;
@@ -800,7 +802,7 @@ uint8_t IsReturnBill(uint8_t *pdat)
 
 
 //获取小票数据中的物品信息合计
-uint16_t GetBillTotalItem(uint8_t *pdat)
+uint16_t GetBillTotalItem(const uint8_t *pdat)
 { 
     uint16_t iCount=0;
     uint8_t stepStatus = 0;
@@ -876,7 +878,7 @@ uint16_t GetBillTotalItem(uint8_t *pdat)
 }
 
 //获取小票信息中总金额
-double GetBillTotalPrice(uint8_t *pdat)
+double GetBillTotalPrice(const uint8_t *pdat)
 {
     uint16_t iCount=0;
     uint8_t stepStatus = 0;
@@ -957,7 +959,7 @@ double GetBillTotalPrice(uint8_t *pdat)
 }
 
 //读取文件转换到相应的结构体中
-YANINFO *ConvertFile2Struc(uint8_t *pbuff, off_t size, size_t totalItem)
+YANINFO *ConvertFile2Struc(const uint8_t *pbuff, const off_t size, const size_t totalItem)
 {
     uint16_t item = 0;
     uint8_t stepStatus = 0;
@@ -1076,7 +1078,7 @@ YANINFO *ConvertFile2Struc(uint8_t *pbuff, off_t size, size_t totalItem)
 }
 
 //读取烟文件中的条码数量
-uint16_t GetYanFileItem(uint8_t *pbuff, off_t size)
+uint16_t GetYanFileItem(const uint8_t *pbuff, const off_t size)
 {
     uint16_t item = 0;
     uint8_t stepStatus = 0;
@@ -1169,7 +1171,7 @@ uint16_t GetYanFileItem(uint8_t *pbuff, off_t size)
 }
 
 //读取电话号码文件内容，并转为二维数组
-uint16_t GetMemberItemCount(uint8_t *pbuff, off_t file_size)
+uint16_t GetMemberItemCount(const uint8_t *pbuff, const off_t file_size)
 {
     uint16_t item = 0;
     uint8_t stepStatus = 0;
@@ -1224,7 +1226,7 @@ uint16_t GetMemberItemCount(uint8_t *pbuff, off_t file_size)
 }
 
 //获取电话号码的文件的有多少行电话号码
-TEL *GetMemberItemContent(uint8_t *pbuff, off_t file_size)
+TEL *GetMemberItemContent(const uint8_t *pbuff, const off_t file_size)
 {
     uint16_t item = 0;
     uint8_t stepStatus = 0;
@@ -1298,7 +1300,7 @@ TEL *GetMemberItemContent(uint8_t *pbuff, off_t file_size)
 //返回匹配数量
 //参数1：指向小票数据的指针
 //参数2：指向烟条码数组
-uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
+uint16_t MatchEAN13CODE(const BILLINFO *pbill, const YANINFO *pyaninfo)
 {
     keyOrder = 0; //开始传输条码时，置0，开始累加
     int16_t result = 0;
@@ -1312,7 +1314,7 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
     uint16_t itemCount =0; //记录匹配该条码的数量
     //extern uint16_t quantity;
     yanTotalItem = quantity;  
-    PrintMesgStr("[NOTICE] linux >>>>>>> mapai 正在匹配卷烟条码并传输 ...\n");
+    PrintMesgStr("[NOTICE] 开始传输匹配卷烟条码\n");
     // DisplayTotalCash(billtotalPrice); //让键盘显示屏显示小票总金额
     for(uint16_t billItem=0; billItem<billTotalItem; billItem++)
     {
@@ -1343,12 +1345,12 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
              
         }//yanItem for end
     } //billItem for end
-    PrintMesgStr("[NOTICE] linux ------- mapai (%d) 匹配传输卷烟条码输完成\n", machItem);
+    PrintMesgStr("[NOTICE] 匹配总数共计：[ %d ]\n", machItem);
     double othertotalPrice = 0;   
     othertotalPrice = billtotalPrice - yantotalPrice;  //获取其他金额的数值，其他金额中含有小数点
     if(GetMapaiStatus() ==0) //获取码牌机状态，如果不在线，发送激活数据，如果在线，直接发送金额数据
     {//如果没有通过USB HID发送的数据，先通过USB HID发送数据000，以激活码牌机响应     
-        PrintMesgStr("[NOTICE] linux >>>>>>> mapai 码牌机离线，发送激活数据\n");
+        PrintMesgStr("[WARNING] 码牌机离线，发送激活数据\n");
         MSG* activeMsg = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * USBHIDKEYDATASIZE);
         if(activeMsg == NULL) { PrintMesgStr("[ERROR] 申请activeMsg内存空间失败\n"); WriteMessage2Errorlog("申请activeMsg内存空间失败\n");}
         activeMsg->fd = USBHIDFD;
@@ -1362,7 +1364,7 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
         free(activeMsg); 
     }
 
-    PrintMesgStr("[NOTICE] linux >>>>>>> mapai 向码牌机传输非卷烟金额(%.2f)  ...\n", othertotalPrice);
+    PrintMesgStr("[NOTICE] 非卷烟金额：%.2f\n", othertotalPrice);
     //对其他金额大于999的情况进行处理
     if(othertotalPrice > 999)
     {
@@ -1372,7 +1374,7 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
         MSG* pre999MSG = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * USBHIDKEYDATASIZE);
         if(pre999MSG == NULL) { PrintMesgStr("[ERROR] 申请pre999MSG struct空间失败\n"); WriteMessage2Errorlog("申请pre999MSG struct空间失败\n"); }
         pre999MSG->fd = USBHIDFD;
-        PrintMesgStr("[NOTICE] linux ------- mapai 正在对金额大于999的进行金额拆分处理\n");
+        PrintMesgStr("[NOTICE] 正在对金额大于999的进行金额拆分处理\n");
         while(loopMod--)
         {
             for(uint16_t loopCount=0; loopCount<3; loopCount++)
@@ -1384,7 +1386,7 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
             // usleep(50000); //延时不可缺少 
         }
         free(pre999MSG);
-        PrintMesgStr("[NOTICE] linux ------- mapai 金额拆分处理完成\n");
+        // PrintMesgStr("[NOTICE] 金额拆分处理完成\n");
     }
     if(othertotalPrice > 0)
     {    
@@ -1404,14 +1406,14 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
             //当小数点后2位是0时，不输出，跳过后面的数据
             if((ttyS0_dat->buff[ii] == 0x2E) && (ttyS0_dat->buff[ii+1] == 0x30) && (ttyS0_dat->buff[ii+2] == 0x30)) 
             {
-                PrintMesgStr("[NOTICE] linux ------- mapai 非卷烟金额数据格式 xx.00\n");
+                // PrintMesgStr("[NOTICE] linux ------- mapai 非卷烟金额数据格式 xx.00\n");
                 break;
             }
             if((ttyS0_dat->len - 1) == ii)
             {
                 if(ttyS0_dat->buff[ii] == 0x30) 
                 {//数据最后一位是0时，跳过，不向码牌机输出
-                    PrintMesgStr("[NOTICE] linux ------- mapai 非卷烟金额数据格式 x.x0\n");
+                    // PrintMesgStr("[NOTICE] linux ------- mapai 非卷烟金额数据格式 x.x0\n");
                     break; 
                 }
             }
@@ -1424,12 +1426,12 @@ uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo)
         free(ttyS0_dat);
     } 
     
-    PrintMesgStr("[NOTICE] linux ------- mapai 向码牌机传输非卷烟金额完成\n");
+    PrintMesgStr("[NOTICE] 码牌机数据已全部传输完成\n");
     return machItem;
 }
 
 //传输按键数据
-uint16_t TrasferMatchKey(void *msg, int8_t dat)
+uint16_t TrasferMatchKey(void *msg, const int8_t dat)
 { 
     int8_t keyvalue=0;
     switch(dat)
@@ -1484,7 +1486,7 @@ uint16_t TrasferMatchKey(void *msg, int8_t dat)
 }
 
 //分析按键数据
-void AnalysisKEYBOARDCommand(uint8_t *pdat)
+void AnalysisKEYBOARDCommand(const uint8_t *pdat)
 {
     uint16_t ii = 0;
     if(*(pdat+0) == 0x02) //02开头的数据包
@@ -1524,6 +1526,7 @@ void AnalysisKEYBOARDCommand(uint8_t *pdat)
 //生成获取USB HID 芯片版本、状态等信息
 void GenerateUSBHIDCmdGetInfoMsg(void *msg)
 {
+    pthread_mutex_lock(&mtxUSBdat);
     MSG *pmsg = (MSG*)msg;
     USBHID usbKey;
     usbKey.head1 = 0x57;
@@ -1540,6 +1543,7 @@ void GenerateUSBHIDCmdGetInfoMsg(void *msg)
         pmsg->buff[ii] = *(pusbKey+ii);
     }
     pmsg->buff[5] = usbKey.sum;
+    pthread_mutex_unlock(&mtxUSBdat);
 }
 
 //生成USB HID 复位信息
@@ -1566,7 +1570,7 @@ void GenerateUSBHIDResetMsg(void *msg)
 }
 
 //向码牌机发送会员号码, 参数1，数据，  参数2，那个会员
-void TransferMembers(void *msg, uint16_t order)
+void TransferMembers(void *msg)
 {
     uint16_t telitem = GetMemberOrder();
 
@@ -1592,7 +1596,7 @@ void TransferMembers(void *msg, uint16_t order)
 // \   /    \    /    \   /    \     /     \      /
 //  \ /      \  /      \ /      \   /       \    /
 //  空       规格      数量      单价         小计
-uint16_t AnalysisBill(uint8_t *pdat, BILLINFO *pbill)
+uint16_t AnalysisBill(const uint8_t *pdat,  BILLINFO *pbill)
 {
     uint16_t iCount = 0;  //指针偏移
     uint8_t stepStatus = 0; //当前解析的步骤和进度
@@ -1779,7 +1783,7 @@ uint16_t AnalysisBill(uint8_t *pdat, BILLINFO *pbill)
 }
 
 //删除字符串头部空格
-uint16_t DeleteStrSpaceAtHead(uint8_t* ptrSrc,  uint16_t strlen)
+uint16_t DeleteStrSpaceAtHead(uint8_t* ptrSrc,  const uint16_t strlen)
 {
     if(*ptrSrc == '\0') return 0;
     uint8_t* ptrTmp = (uint8_t*)malloc(strlen);
@@ -1811,7 +1815,6 @@ uint16_t DeleteStrSpaceAtHead(uint8_t* ptrSrc,  uint16_t strlen)
         }
     }
     *(ptrTmp+ii) = '\0';//加上结尾符，并跳出循环
-    // memcpy(ptrSrc, ptrTmp, strlen); //将处理后的字符复制回原缓冲区
     strcpy((char*)ptrSrc, (char*)ptrTmp); //复制字符数据回原缓冲区
     free(ptrTmp); //删除申请的缓冲区
     return 0;
@@ -1821,7 +1824,7 @@ uint16_t DeleteStrSpaceAtHead(uint8_t* ptrSrc,  uint16_t strlen)
 /*
 total: 待显示浮点数
 */
-void DisplayTotalCash(double total)
+void DisplayTotalCash(const double total)
 {
     // LED屏显示共8个位，只使用6位，以右对齐方式，左起第一和二空，第三位开始  AAA AAAAA
     // +---------------+
@@ -2197,7 +2200,7 @@ void DisplayLEDTest()
 格式 E031  31对应16进制为0X1F， 对应的二进制数为 11111， 每位线程存活，状态置1，否则该位置0
 需要转255转为二进制数，以排除是哪个线程故障
 */
-void DisplayLEDerror(uint8_t dat)
+void DisplayLEDerror(const uint8_t dat)
 {
     #define BASEADD 31 //A为键盘LED屏显示的起始位置
     #define disDatSize 54

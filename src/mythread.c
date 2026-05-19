@@ -24,7 +24,7 @@ struct _MAPAISTATUS mapaiStatus = {
             对数据类型计数，1A类型1次， 1C类型5次，认为与码牌机互联通讯成功，置位mapaiStatus.workOK.
     返回值：返回pStatus.workOK的值
 */
-uint8_t UpdateMapaiStatus(uint8_t datType,  struct _MAPAISTATUS* pStatus)
+uint8_t UpdateMapaiStatus(const uint8_t datType,  struct _MAPAISTATUS* pStatus)
 {
     pthread_mutex_lock(&mtxMapaiStatus);
     if(datType == 0x1A)
@@ -67,7 +67,7 @@ void WaitMapaiReady()
     pthread_mutex_lock(&mtxMapaiStatus);
     status = mapaiStatus.workOK;
     pthread_mutex_unlock(&mtxMapaiStatus);
-    if(status ==0) PrintMesgStr("[WARNING] 等待码牌机DEVINFO/RESET信号 ...\n"); //初次判断码牌信号是否就绪
+    if(status ==0) PrintMesgStr("[WARNING] 等待码牌机DEVINFO/RESET信号\n"); //初次判断码牌信号是否就绪
         else return;//直接返回
     for(uint16_t ii=0; ii<loop; ii++) //等待码牌信息就绪
     {
@@ -350,7 +350,7 @@ void* TxThreadProcess(void *msg)
     }
     PrintDebugMesgStr("\n");
     //结束 
-    pthread_detach(pthread_self());
+    // pthread_detach(pthread_self());
     pthread_exit(msg);
 }
 
@@ -364,14 +364,15 @@ void TTYtransferDat(void *msg)
 {
     WaitMapaiReady();
     pthread_mutex_lock(&mtxDevComm); 
-    pthread_t threadTxID;
+    pthread_t threadTTYTxID;
     // usleep(10000);
-    if( pthread_create(&threadTxID, NULL, TxThreadProcess, msg) !=0 )
+    if( pthread_create(&threadTTYTxID, NULL, TxThreadProcess, msg) !=0 )
     {
         PrintMesgStr("[ERROR] 创建tty发送线程失败\n");
         WriteMessage2Errorlog("创建tty发送线程失败\n");
         return;
-    } 
+    }
+    pthread_join(threadTTYTxID, NULL); 
     pthread_mutex_unlock(&mtxDevComm);
 }
 
@@ -382,14 +383,15 @@ void TTYtransferDat(void *msg)
 void TTYtransferDatWithout(void *msg)
 {
     pthread_mutex_lock(&mtxDevComm); 
-    pthread_t threadTxID;
+    pthread_t threadTTYTxID;
     // usleep(10000);
-    if( pthread_create(&threadTxID, NULL, TxThreadProcess, msg) !=0 )
+    if( pthread_create(&threadTTYTxID, NULL, TxThreadProcess, msg) !=0 )
     {
         PrintMesgStr("[ERROR] 创建tty发送线程失败\n");
         WriteMessage2Errorlog("创建tty发送线程失败\n");
         return;
     } 
+    pthread_join(threadTTYTxID, NULL);
     pthread_mutex_unlock(&mtxDevComm);
 }
 
@@ -598,13 +600,13 @@ void* TTYUSBRxThreadProcess(void *msg)
                             if(keyCommand.dat[5] == KEY_MEMBER) //如果是会员键
                             {
                                 SetMemberOrderForward();
-                                TransferMembers(USBHIDdat_MSG, GetMemberOrder());
+                                TransferMembers(USBHIDdat_MSG);
                                 
                             }
                             if(keyCommand.dat[5] == KEY_WORK) //如果是交班键
                             {
                                 SetMemberOrderBack();
-                                TransferMembers(USBHIDdat_MSG, GetMemberOrder());
+                                TransferMembers(USBHIDdat_MSG);
                             }
                             if(keyCommand.dat[5] == KEY_CASH) //如果是现金键
                             {
@@ -671,21 +673,22 @@ void* USBHIDTxThreadProcess(void *msg)
     PrintDebugMesgStr("\n");
     pthread_mutex_unlock(&mtxUSBdat);
     //结束 
-    pthread_detach(pthread_self());
+    // pthread_detach(pthread_self());
     pthread_exit(msg);
 }
 
 //USB创建新线程发送
 void USBHIDtransferDat(void *msg)
 {
-    pthread_t threadTxID;
+    pthread_t threadUSBHIDTxID;
     CacelRepeateTrsfer(); //取消主函数中重复发送TICK信号
-    if( pthread_create(&threadTxID, NULL, USBHIDTxThreadProcess, msg) !=0 )
+    if( pthread_create(&threadUSBHIDTxID, NULL, USBHIDTxThreadProcess, msg) !=0 )
     {
         PrintMesgStr("[ERROR] 创建USB HID发送线程失败\n");
         WriteMessage2Errorlog("创建USB HID发送线程失败\n");
         return;
     }
+    pthread_join(threadUSBHIDTxID, NULL);
 
 }
 
@@ -1042,8 +1045,8 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 //pmsg->fd保存了与客户端通讯的fd
                 if(pmsg->fd < 0) //接受客户端连接错误
                 {
-                    PrintMesgStr("[ERROR] 套接字接受失败，正在重试 ...\n");
-                    WriteMessage2Errorlog("套接字接受失败，正在重试 ...\n");
+                    PrintMesgStr("[ERROR] 套接字接受失败，正在重试\n");
+                    WriteMessage2Errorlog("套接字接受失败，正在重试\n");
                     stepStatus = 0; 
                     break;
                 }else if(pmsg->fd > 0) 
@@ -1111,133 +1114,131 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 {//退货单处理  
                     // //1、先按条码和金额进行数据库查找，找到匹配的，删除
                     //开始mysql删除事务
-                    PrintDebugMesgStr("[NOTICE] linux ------- aobo 小票类型: [ 退单 ]\n");
+                    PrintDebugMesgStr("[NOTICE] 小票类型: [ 退单 ]\n");
+                    PrintDebugMesgStr("[NOTICE] 正在解析小票内容\n");
                     pBillinfo->totalItem = AnalysisBill(pmsg->buff,pBillinfo); //解析小票中的数据
                     pBillinfo->totalPrice = GetBillTotalPrice(pmsg->buff);//获取小票中总金额的数据
                     PrintMesgStr("[NOTICE] 数据库删除事务开始\n");
-                    if(sqlite3_exec(g_sqlite, startStr, NULL, 0, &g_errMsgPtr) != SQLITE_OK)
-                    {
-                        PrintMesgStr("[ERROR] 数据库事务执行有错误，代码： %s\n", g_errMsgPtr);
+                    mysqlWriteFailed = 0; //清零错误标志
+                    int ret = 0; //清零返回值
+                    if(sqlite3_exec(g_sqlite, startStr, NULL, 0, &g_errMsgPtr) != SQLITE_OK) //事务开始
+                    {//事务出错
+                        PrintMesgStr("[ERROR] 数据库删除事务出错，代码： %s\n", g_errMsgPtr);
                         mysqlWriteFailed = 1; //置位错误标志
+                        WriteMessage2Errorlog("<退单>数据库删除事务出错，本次数据库删除操作结束\n");
+                        goto END_IF_DELETE_BLOCK; //跳转
                     }
-                    else 
-                    {
-                        mysqlWriteFailed = 0; //清零错误标志
-                    }
-                    int ret = 0;
                     sqlite3_stmt* stmtDelete;
                     const char* deletetStr = "DELETE FROM bill WHERE ean13 = ? AND price BETWEEN ? AND ? AND subtotal BETWEEN ? AND ? order by sn desc limit 1;";
-                    ret = sqlite3_prepare_v2(g_sqlite, deletetStr, -1, &stmtDelete, NULL);
+                    ret = sqlite3_prepare_v2(g_sqlite, deletetStr, -1, &stmtDelete, NULL); //准备编译字串                
                     if(ret != SQLITE_OK)
                     {
-                        PrintMesgStr("[ERROR] 数据库执行删除准备时发生错误，代码：%s\n", g_errMsgPtr);
+                        PrintMesgStr("[ERROR] 数据库执行准备出错，代码：%s\n", sqlite3_errmsg(g_sqlite));
+                        WriteMessage2Errorlog("<退单>数据库字串准备时出错，取消本次数据库写入操作\n");
                         mysqlWriteFailed = 1;
+                        sqlite3_finalize(stmtDelete); //释放SQL对象
+                        stmtDelete = NULL;
+                        goto END_IF_DELETE_BLOCK; //跳转
                     }
-                    
-                    for(uint16_t ii=0; ii<pBillinfo->totalItem; ii++) //循环读取小票的所有条目，匹配，数据库删除
-                    {   
-                        double priceMin = pBillinfo->itemInfo[ii].price - 0.001;
-                        double priceMax = pBillinfo->itemInfo[ii].price + 0.001;
-                        double subtotalMin = pBillinfo->itemInfo[ii].subTotal - 0.001;
-                        double subtotalMax = pBillinfo->itemInfo[ii].subTotal + 0.001;
-                        // printf("ean13: %s, priceMin: %f, priceMax: %f, subtotalMin: %f, subtotalMax: %f",pBillinfo->itemInfo[ii].ean13Code, priceMin, priceMax, subtotalMin, subtotalMax);
-                        if(!mysqlWriteFailed) //开始事务无错误时
-                        { 
-                        if(ret == SQLITE_OK)
-                        { //邦定SQL命令的参数
-                                int retbind = 0;
-                                uint8_t bitBindFlag = 0;
-                                // PrintMesgStr("正在邦定删除参数\n");
-                                retbind = sqlite3_bind_text(stmtDelete, 1, (char*)pBillinfo->itemInfo[ii].ean13Code, -1, SQLITE_STATIC);
-                                if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-                                retbind = sqlite3_bind_double(stmtDelete, 2, priceMin);
-                                if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-                                retbind = sqlite3_bind_double(stmtDelete, 3, priceMax);
-                                if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-                                retbind = sqlite3_bind_double(stmtDelete, 4, subtotalMin);
-                                if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-                                retbind = sqlite3_bind_double(stmtDelete, 5, subtotalMax);
-                                if(retbind != SQLITE_OK) bitBindFlag <<= 1;
-                                if(bitBindFlag > 0) 
-                                {
-                                    mysqlWriteFailed = 1; //邦定时有一位报错，则置位
-                                    PrintMesgStr("[ERROR] 数据库参数邦定时有错误\n");
-                                }
-                            }
-                            else 
+                    else //开始邦定参数编译
+                    {
+                        for(uint16_t ii=0; ii<pBillinfo->totalItem; ii++) //循环读取小票的所有条目，匹配，数据库删除
+                        {   
+                            double priceMin = pBillinfo->itemInfo[ii].price - 0.001;
+                            double priceMax = pBillinfo->itemInfo[ii].price + 0.001;
+                            double subtotalMin = pBillinfo->itemInfo[ii].subTotal - 0.001;
+                            double subtotalMax = pBillinfo->itemInfo[ii].subTotal + 0.001;                         
+                            int retbind = 0;
+                            uint8_t bitBindFlag = 0;
+                            retbind = sqlite3_bind_text(stmtDelete, 1, (char*)pBillinfo->itemInfo[ii].ean13Code, -1, SQLITE_STATIC);
+                            if(retbind != SQLITE_OK) bitBindFlag = (bitBindFlag | 1) <<  1;
+                            retbind = sqlite3_bind_double(stmtDelete, 2, priceMin);
+                            if(retbind != SQLITE_OK) bitBindFlag = (bitBindFlag | 1) <<  2;
+                            retbind = sqlite3_bind_double(stmtDelete, 3, priceMax);
+                            if(retbind != SQLITE_OK) bitBindFlag = (bitBindFlag | 1) <<  3;
+                            retbind = sqlite3_bind_double(stmtDelete, 4, subtotalMin);
+                            if(retbind != SQLITE_OK) bitBindFlag = (bitBindFlag | 1) <<  4;
+                            retbind = sqlite3_bind_double(stmtDelete, 5, subtotalMax);
+                            if(retbind != SQLITE_OK) bitBindFlag = (bitBindFlag | 1) <<  5;
+                            if(bitBindFlag > 0) 
                             {
-                                mysqlWriteFailed = 1; // 置位失败标志
+                                mysqlWriteFailed = 1; //邦定时有一位报错，则置位,
+                                PrintMesgStr("[ERROR] 数据库参数邦定操作时有出错\n");
+                                WriteMessage2Errorlog("<退单>数据库参数邦定操作时有出错\n");
+                                sqlite3_finalize(stmtDelete); //释放SQL对象
+                                goto END_IF_DELETE_BLOCK; //跳转
                             }
-                            if(!mysqlWriteFailed)
+                            ret = sqlite3_step(stmtDelete); //执行SQL
+                            if(ret != SQLITE_DONE) 
                             {
-                                ret = sqlite3_step(stmtDelete); //执行SQL
-                                if(ret != SQLITE_DONE) 
-                                {
-                                    PrintMesgStr("[ERROR] 数据库执行删除时有错误，代码：%s\n", sqlite3_errmsg(g_sqlite));
-                                    mysqlWriteFailed = 1;
-                                }
-                                int16_t effectRows = sqlite3_changes(g_sqlite);
-                                if( effectRows > 0) //有匹配数据删除
-                                    {
-                                        PrintMesgStr("[SUCCESS] 受影响的行数：%d, %s, %s\n", effectRows, gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].nameStr, name_utf8_buff), pBillinfo->itemInfo[ii].ean13Code);
-                                        
-                                    }
-                                    else
-                                    {
-                                        PrintMesgStr("[WARNING] 没有匹配的数据可操作\n");
-                                    }
-                                if(!mysqlWriteFailed) 
-                                {
-                                    ret = sqlite3_reset(stmtDelete); //重置
-                                    if(ret != SQLITE_OK) 
-                                    {
-                                        PrintMesgStr("[ERROR] 数据库重置失败，代码：%s\n", sqlite3_errmsg(g_sqlite));
-                                        mysqlWriteFailed = 1;
-                                    }
-                                }
+                                PrintMesgStr("数据库执行删除失败，代码：%s\n", sqlite3_errmsg(g_sqlite));
+                                mysqlWriteFailed = 1;
+                                WriteMessage2Errorlog("<退单>数据库执行删除出错\n");
+                                sqlite3_finalize(stmtDelete); //释放SQL对象
+                                goto END_IF_DELETE_BLOCK; //跳转
                             }
-                        } 
-                        else break; //跳出for循环                     
-                    } //for 循环结束
+                            int16_t effectRows = sqlite3_changes(g_sqlite);
+                            if( effectRows > 0) //有匹配数据删除
+                            {
+                                PrintMesgStr("[SUCCESS] 受影响的行数：%d, %s, %s\n", effectRows, gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].nameStr, name_utf8_buff), pBillinfo->itemInfo[ii].ean13Code);
+                                
+                            }
+                            else
+                            {
+                                PrintMesgStr("[WARNING] 没有匹配的数据可操作\n");
+                            }
+                            ret = sqlite3_reset(stmtDelete); //重置
+                            if(ret != SQLITE_OK) 
+                            {
+                                PrintMesgStr("数据库重置失败，代码：%s\n", sqlite3_errmsg(g_sqlite));
+                                mysqlWriteFailed = 1;
+                                WriteMessage2Errorlog("<退单>数据库重置出错\n");
+                                sqlite3_finalize(stmtDelete); //释放SQL对象
+                                goto END_IF_DELETE_BLOCK; //跳转
+                            }
+                                             
+                        } //for 循环结束
+                    }
                     ret = sqlite3_finalize(stmtDelete); //释放SQL对象
+                    stmtDelete = NULL;
                     if(ret != SQLITE_OK) 
                     {
-                        PrintMesgStr("[ERROR] 数据库最终确定失败，代码：%s\n", sqlite3_errmsg(g_sqlite));
+                        PrintMesgStr("[ERROR] 数据库最终操作确定失败，代码： %s\n", sqlite3_errmsg(g_sqlite));
                         mysqlWriteFailed = 1;
                     }
-                    // PrintMesgStr("[NOTICE] 数据删除操作完成\n");
                     if(mysqlWriteFailed) //如果失败标志置位
                     { 
                         sqlite3_exec(g_sqlite, cancelStr, NULL, 0, &g_errMsgPtr);//取消事务
-                        PrintMesgStr("[WARNING] 数据库删除事务操作最终状态 [ 回滚 ] \n");
+                        PrintMesgStr("[WARNING] 数据库事务操作最终状态 [ 回滚 ]\n");
                                     
                     }
                     else
                     {
                         sqlite3_exec(g_sqlite, commitStr, NULL, 0, &g_errMsgPtr);  //提交事务 
-                        PrintMesgStr("[SUCCESS] 数据库删除事务操作最终状态 [ 提交 ]\n");     
+                        PrintMesgStr("[SUCCESS] 数据库事务操作最终状态 [ 提交 ]\n");     
                     }
-                    
-                }
+
+                    END_IF_DELETE_BLOCK:; //goto语句跳转到此处 
+                }  // IF{}结束  
                 else
                 { //正常销售单处理 
                     //1、解析小票数据，
                     //2、按小票内容进行匹配，写入数据库
-                    
-                    PrintMesgStr("[NOTICE] linux ------- aobo 小票类型 [ 正常销售 ]\n");
+                    DisplayLEDClear(); //键盘LED屏清屏
+                    CacelRepeateTrsfer();
+                    alarm(0); //关闭定时巡问超时 
+                    PrintMesgStr("[NOTICE] 小票类型 [ 正常销售 ]\n");
+                    PrintMesgStr("[NOTICE] 正在解析小票内容\n");
                     memset(pBillinfo, 0, sizeof(BILLINFO)); //更新数据前清空billinfo结构体数据
                     pBillinfo->totalItem = AnalysisBill(pmsg->buff,pBillinfo);
-                    pBillinfo->totalPrice = GetBillTotalPrice(pmsg->buff);    
-                    DisplayLEDClear(); //键盘LED屏清屏
-                    alarm(0); //关闭定时巡问超时         
+                    pBillinfo->totalPrice = GetBillTotalPrice(pmsg->buff);       
                     //打印小票内容，勿删此代码               
-                    PrintMesgStr("[NOTICE] linux <<<<<<< aobo 小票数据长度：%d 字节\n", buffOffset);
-                    PrintMesgStr("[NOTICE] linux >>>>>>> mapai 小票数据传输开始 ...\n");
-                    CacelRepeateTrsfer();
+                    PrintMesgStr("[NOTICE] 数据总长度：%d 字节\n", buffOffset);
+                    PrintMesgStr("[NOTICE] 向码牌机发送商品信息\n");
                     uint16_t machItem =  MatchEAN13CODE(pBillinfo, pyaninfo); //匹配条码，并向码牌机传输数据
                     // DisplayTotalCash(pBillinfo->totalPrice); //（已放到线程尾进行）让键盘显示屏显示小票总金额,
-                    PrintMesgStr("[NOTICE] linux ------- mapai 小票数据传输完成\n");
-                    PrintMesgStr("%-s", " Bill Content\n");
+                    // PrintMesgStr("[NOTICE] 向码牌机发送商品信息完成\n");
+                    printf("%-s\t\n", "小票信息");
                     printf("%-s\n", "=========================================================");
                     printf("%-12s\t%-s%-11s\n", "  单号    ", "| ", pBillinfo->billSN);
                     printf("%-12s\t%-s%-11d\n", "  商品总数", "| ", pBillinfo->totalItem);
@@ -1257,7 +1258,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                     }
                     fflush(stdout); //强制刷新日志
                     //开始mysql写入事务
-                    PrintMesgStr("[NOTICE] 数据库写入开始\n");
+                    PrintMesgStr("[NOTICE] 数据库写入事务开始\n");
                     mysqlWriteFailed = 0; //清零错误标志
                     int ret = 0; //清零返回值
                     if(sqlite3_exec(g_sqlite, startStr, NULL, 0, &g_errMsgPtr) != SQLITE_OK) //事务开始
@@ -1265,22 +1266,24 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                         PrintMesgStr("[ERROR] 数据库写入事务开始出错，代码： %s\n", g_errMsgPtr);
                         mysqlWriteFailed = 1; //置位错误标志
                         WriteMessage2Errorlog("<正常销售>数据库开始事务出错，本次数据库写入结束\n");
-                        goto END_IF_BLOCK; //跳转
+                        goto END_IF_INSERT_BLOCK; //跳转
                     }
+                    PrintMesgStr("[NOTICE] 数据库准备编译指令\n");
                     sqlite3_stmt* stmtInsert = NULL;
                     const char* insertStr = "INSERT INTO bill (rxbyte, id, name, contex, ean13, quantity, price, subtotal, createtime) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'));";
                     ret = sqlite3_prepare_v2(g_sqlite, insertStr, -1, &stmtInsert, NULL);  //准备编译字串                
                     if(ret != SQLITE_OK)
                     {
                         PrintMesgStr("[ERROR] 数据库执行准备出错，代码：%s\n", sqlite3_errmsg(g_sqlite));
-                        WriteMessage2Errorlog("<正常销售>数据库字串准备时出错，取消本次数据库写入操作\n");
+                        WriteMessage2Errorlog("<正常销售>数据库字符串准备时出错，取消本次数据库写入操作\n");
                         mysqlWriteFailed = 1;
                         sqlite3_finalize(stmtInsert); //释放SQL对象
                         stmtInsert = NULL;
-                        goto END_IF_BLOCK; //跳转
+                        goto END_IF_INSERT_BLOCK; //跳转
                     }
                     else //开始邦定参数编译
                     {
+                        PrintMesgStr("[NOTICE] 数据库邦定参数\n");
                         for(uint16_t ii=0; ii<pBillinfo->totalItem; ii++)
                         {   //写入SQLITE3数据库
                             
@@ -1307,8 +1310,9 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                                 PrintMesgStr("[ERROR] 数据库参数邦定操作时有出错\n");
                                 WriteMessage2Errorlog("<正常销售>数据库参数邦定操作时有出错\n");
                                 sqlite3_finalize(stmtInsert); //释放SQL对象
-                                goto END_IF_BLOCK; //跳转
+                                goto END_IF_INSERT_BLOCK; //跳转
                             }
+                            PrintMesgStr("[NOTICE] 数据库执行指令\n");
                             ret = sqlite3_step(stmtInsert); //执行SQL
                             if(ret != SQLITE_DONE) 
                             {
@@ -1316,8 +1320,9 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                                 mysqlWriteFailed = 1;
                                 WriteMessage2Errorlog("<正常销售>数据库执行写入出错\n");
                                 sqlite3_finalize(stmtInsert); //释放SQL对象
-                                goto END_IF_BLOCK; //跳转
+                                goto END_IF_INSERT_BLOCK; //跳转
                             }
+                            PrintMesgStr("[NOTICE] 数据库重置邦定状态\n");
                             ret = sqlite3_reset(stmtInsert); //重置
                             if(ret != SQLITE_OK) 
                             {
@@ -1325,11 +1330,12 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                                 mysqlWriteFailed = 1;
                                 WriteMessage2Errorlog("<正常销售>数据库重置出错\n");
                                 sqlite3_finalize(stmtInsert); //释放SQL对象
-                                goto END_IF_BLOCK; //跳转
+                                goto END_IF_INSERT_BLOCK; //跳转
                             }
                                              
                         } //for 循环结束
                     }
+                    PrintMesgStr("[NOTICE] 数据库清理内存\n");
                     ret = sqlite3_finalize(stmtInsert); //释放SQL对象
                     stmtInsert = NULL;
                     if(ret != SQLITE_OK) 
@@ -1337,20 +1343,20 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                         PrintMesgStr("[ERROR] 数据库最终确定失败，代码： %s\n", sqlite3_errmsg(g_sqlite));
                         mysqlWriteFailed = 1;
                     }
-                    PrintMesgStr("[NOTICE] 数据库写入完成\n");
                     if(mysqlWriteFailed) //如果失败标志置位
                     { 
                         sqlite3_exec(g_sqlite, cancelStr, NULL, 0, &g_errMsgPtr);//取消事务
-                        PrintMesgStr("[WARNING] 数据库数据写入最终状态 [ 回滚 ]\n");
+                        PrintMesgStr("[WARNING] 数据库事务操作最终状态 [ 回滚 ]\n");
                                     
                     }
                     else
                     {
                         sqlite3_exec(g_sqlite, commitStr, NULL, 0, &g_errMsgPtr);  //提交事务 
-                        PrintMesgStr("[SUCCESS] 数据库数据写入最终状态 [ 提交 ]\n");     
+                        PrintMesgStr("[SUCCESS] 数据库事务操作最终状态 [ 提交 ]\n");     
                     }
-                END_IF_BLOCK:; //goto语句跳转到此处 
-                }
+
+                    END_IF_INSERT_BLOCK:; //goto语句跳转到此处 
+                } // if else{} 结束
                 pthread_mutex_lock(&mtxValueCount);
                 isTrasferMode = 0; //正在向码牌机传输数据标志位清零
                 pthread_mutex_unlock(&mtxValueCount);

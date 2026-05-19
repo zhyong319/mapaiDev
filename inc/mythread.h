@@ -59,7 +59,7 @@ void* USBHIDTxThreadProcess(void *msg);
 void* USBHIDRxThreadProcess(void *msg);
 void PrintMesgStr(const char *format, ...);
 void PrintDebugMesgStr(const char *format, ...);
-uint8_t UpdateMapaiStatus(uint8_t datType, struct _MAPAISTATUS* pStatus);
+uint8_t UpdateMapaiStatus(const uint8_t datType, struct _MAPAISTATUS* pStatus);
 void WaitMapaiReady();
 void* FileModifyThreadProcess(void* arg);
 void* SocketThreadProcess(void *msg);

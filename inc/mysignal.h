@@ -1,10 +1,9 @@
 #ifndef __MYSIGNAL__H
 #define __MYSIGNAL__H
 #include "main.h"
-void SigProcHandlerClean(int sig);
-void SigProcHandlerRestart(int sig);
-void SigProcHandlerMode(int sig);
-void SigProcHandlerAlarm(int sig);
-
+void SigProcHandlerClean(const int sig);
+void SigProcHandlerRestart(const int sig);
+void SigProcHandlerMode(const int sig);
+void SigProcHandlerAlarm(const int sig);
 
 #endif

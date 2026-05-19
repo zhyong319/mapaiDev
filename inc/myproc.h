@@ -110,45 +110,45 @@ extern struct __COMMAND  keyCommand;
 extern int16_t memberOrder; //成员的数组位置计数
 extern uint16_t maxMemberItem; //成员的总数，在主函数中获得 
 extern pthread_mutex_t mtxDevComm;//声明一个互斥变量,发送线程使用，保障全局同时只有一个请求
-void AnalysisMAPAICommand(uint8_t *pdat);
-void AnalysisKEYBOARDCommand(uint8_t *pdat);
+void AnalysisMAPAICommand(const uint8_t *pdat);
+void AnalysisKEYBOARDCommand(const uint8_t *pdat);
 void GenerateVersionMsg(void *msg);
 void GenerateInitMsg(void *msg);
 void GenerateKeyReplyMsg(void *msg);
 void GeneratePeriodResponseMsg(void *msg);
-void GenerateKeyPressMsg(void *msg, uint8_t key);
-void GenerateKeyReleaseMsg(void *msg, uint8_t key);
+void GenerateKeyPressMsg(void *msg, const uint8_t key);
+void GenerateKeyReleaseMsg(void *msg, const uint8_t key);
 uint8_t GetKeyOrder(void);
-uint16_t GetBillTotalItem(uint8_t *pdat);
-double GetBillTotalPrice(uint8_t *pdat);
+uint16_t GetBillTotalItem(const uint8_t *pdat);
+double GetBillTotalPrice(const uint8_t *pdat);
 //uint16_t GetBillEan13Code(uint8_t *pdat, BILLINFO *pbill);
-uint16_t GetYanFileItem(uint8_t *pbuff, off_t size);
-YANINFO *ConvertFile2Struc(uint8_t *pbuff, off_t size, size_t totalItem);
-uint16_t MatchEAN13CODE(BILLINFO *pbill, YANINFO *pyaninfo);
-uint16_t TrasferMatchKey(void *msg, int8_t dat);
-uint16_t GetMemberItemCount(uint8_t *pbuff, off_t file_size);
-TEL *GetMemberItemContent(uint8_t *pbuff, off_t file_size);
+uint16_t GetYanFileItem(const uint8_t *pbuff, const off_t size);
+YANINFO *ConvertFile2Struc(const uint8_t *pbuff, const off_t size, const size_t totalItem);
+uint16_t MatchEAN13CODE(const BILLINFO *pbill, const YANINFO *pyaninfo);
+uint16_t TrasferMatchKey(void *msg, const int8_t dat);
+uint16_t GetMemberItemCount(const uint8_t *pbuff, const off_t file_size);
+TEL *GetMemberItemContent(const uint8_t *pbuff, const off_t file_size);
 uint16_t GetMemberOrder(void);
-void TransferMembers(void *msg, uint16_t order);
-uint8_t ConvertASCLL2USBHID(uint8_t keyvalue);
-void GenerateUSBHIDKeyPressMsg(void *msg, uint8_t keyvalue);
+void TransferMembers(void *msg);
+int8_t ConvertASCLL2USBHID(const int8_t keyvalue);
+void GenerateUSBHIDKeyPressMsg(void *msg, const uint8_t keyvalue);
 void GenerateUSBHIDKeyReleaseMsg(void *msg);
 void TransferUSBHIDKey(void *msg, uint8_t keyvalue);
 void GenerateUSBHIDCmdGetInfoMsg(void *msg);
 void GenerateUSBHIDResetMsg(void *msg);
-uint8_t IsReturnBill(uint8_t *pdat);
+uint8_t IsReturnBill(const uint8_t *pdat);
 void SetMemberOrderForward(void);
 void SetMemberOrderBack(void);
-void SyncKeyOrder(uint8_t nOrder);
+void SyncKeyOrder(const uint8_t nOrder);
 void MutexInit(pthread_mutex_t* pmtx); //初始化MUTEX变量，失败直接退出程序
-uint16_t AnalysisBill(uint8_t *pdat, BILLINFO *pbill); //对小票数据进行解析，获取条码、单价、规格等数据
-uint16_t DeleteStrSpaceAtHead(uint8_t* ptrSrc,  uint16_t strlen); //删除字符串开头的所有空格符
-void DisplayTotalCash(double total);
+uint16_t AnalysisBill(const uint8_t *pdat, BILLINFO *pbill); //对小票数据进行解析，获取条码、单价、规格等数据
+uint16_t DeleteStrSpaceAtHead(uint8_t* ptrSrc,  const uint16_t strlen); //删除字符串开头的所有空格符
+void DisplayTotalCash(const double total);
 void DisplayLEDClear();
 void DisplayLEDTime();
 void DisplayLEDWelcom();
 void DisplayLEDTest();
-void DisplayLEDerror(uint8_t dat);
+void DisplayLEDerror(const uint8_t dat);
 void DisplayLEDLine();
 void TrasferByte2KeyBoard();
 void format_string(char *str);

@@ -56,9 +56,6 @@ extern uint16_t DEBUG;
 extern char** g_argv; //保存传入的参数
 extern char* g_program_path; //保存传入的程序路径
 extern int g_argc; //保存传入的参数总数
-void SigProcHandlerClean(int sig);
-void SigProcHandlerRestart(int sig);
-void SigProcHandlerMode(int sig);
+
 void CacelRepeateTrsfer();
-void SigProcHandlerAlarm(int sig);
 #endif

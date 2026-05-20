@@ -1206,6 +1206,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                         PrintMesgStr("[ERROR] 数据库最终操作确定失败，代码： %s\n", sqlite3_errmsg(g_sqlite));
                         mysqlWriteFailed = 1;
                     }
+                END_IF_DELETE_BLOCK:; //goto语句跳转到此处
                     if(mysqlWriteFailed) //如果失败标志置位
                     { 
                         sqlite3_exec(g_sqlite, cancelStr, NULL, 0, &g_errMsgPtr);//取消事务
@@ -1217,8 +1218,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                         sqlite3_exec(g_sqlite, commitStr, NULL, 0, &g_errMsgPtr);  //提交事务 
                         PrintMesgStr("[SUCCESS] 数据库事务操作最终状态 [ 提交 ]\n");     
                     }
-
-                    END_IF_DELETE_BLOCK:; //goto语句跳转到此处 
+ 
                 }  // IF{}结束  
                 else
                 { //正常销售单处理 
@@ -1343,6 +1343,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                         PrintMesgStr("[ERROR] 数据库最终确定失败，代码： %s\n", sqlite3_errmsg(g_sqlite));
                         mysqlWriteFailed = 1;
                     }
+                END_IF_INSERT_BLOCK:; //goto语句跳转到此处
                     if(mysqlWriteFailed) //如果失败标志置位
                     { 
                         sqlite3_exec(g_sqlite, cancelStr, NULL, 0, &g_errMsgPtr);//取消事务
@@ -1354,8 +1355,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                         sqlite3_exec(g_sqlite, commitStr, NULL, 0, &g_errMsgPtr);  //提交事务 
                         PrintMesgStr("[SUCCESS] 数据库事务操作最终状态 [ 提交 ]\n");     
                     }
-
-                    END_IF_INSERT_BLOCK:; //goto语句跳转到此处 
+ 
                 } // if else{} 结束
                 pthread_mutex_lock(&mtxValueCount);
                 isTrasferMode = 0; //正在向码牌机传输数据标志位清零

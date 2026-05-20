@@ -3,7 +3,7 @@
 
 #define VerMajor 5//主版本号
 #define VerMinor 1//次版本号
-#define VerPath 9//修正补丁
+#define VerPath 10//修正补丁
 
 #define __MAPAIVER__ "| MAPAI dev: MP-5.0.0.23   "
 #define __GCC_VER__  "| gcc version 11.4.0       "

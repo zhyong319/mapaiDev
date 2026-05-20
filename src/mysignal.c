@@ -36,6 +36,7 @@ void SigProcHandlerClean(const int sig)
     PrintMesgStr("[NOTICE] 释放内存：ptel ... done\n");
     free(pBillinfo);
     PrintMesgStr("[NOTICE] 释放内存：pBillinfo ... done\n");
+    PrintMesgStr("[NOTICE] 释放MSG struct内存空间\n");
     free(ttyS0_copy);
     free(ttyS0_verMSG);
     free(ttyS0_initMSG);
@@ -46,10 +47,10 @@ void SigProcHandlerClean(const int sig)
     free(ttyUSB_MSG);
     free(ttyS0_MSG);
     free(ttyUSBHID_MSG);
-    PrintMesgStr("[NOTICE] 释放MSG struct内存空间\n");
-
-    SQLite3Close(g_sqlite);// 关闭数据库
+    
     PrintMesgStr("[NOTICE] 关闭数据库\n");
+    SQLite3Close(g_sqlite);// 关闭数据库
+    
     PrintMesgStr("[NOTICE] 有缘江湖再见！\n");
     WriteMessage2Errorlog("前清理结束，程序退出\n");
     CloseLogFile(); //关闭日志文件

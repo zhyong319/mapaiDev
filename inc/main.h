@@ -23,6 +23,7 @@
 #include "mysocket.h"
 #include "log.h"
 #include <stdatomic.h>
+#include <sys/prctl.h>
 
 #define stepRepeatMSGCountMAX 1
 extern MSG* ttyS0_copy;

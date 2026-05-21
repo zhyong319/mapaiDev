@@ -94,7 +94,8 @@ void WaitMapaiReady()
 */
 void* TTYS0RxThreadProcess(void *msg) 
 {
-   threadID[2] = pthread_self();
+    prctl(PR_SET_NAME, (unsigned long)"Tick", 0, 0, 0);
+    threadID[2] = pthread_self();
     MSG *pmsg = msg;
     if((pmsg->fd) <0)
     {
@@ -401,6 +402,7 @@ void TTYtransferDatWithout(void *msg)
 */
 void* TTYUSBRxThreadProcess(void *msg) 
 {
+    prctl(PR_SET_NAME, (unsigned long)"KeyBoard", 0, 0, 0);
     threadID[1] = pthread_self();
     MSG *pmsg = (MSG*)msg;
     if((pmsg->fd) <0)
@@ -691,7 +693,8 @@ void USBHIDtransferDat(void *msg)
 //子线程，接USB HID模块过来的数据,模拟键盘数据发送到码牌机
 void* USBHIDRxThreadProcess(void *msg) 
 {
-   threadID[0] = pthread_self();
+    prctl(PR_SET_NAME, (unsigned long)"USBhid", 0, 0, 0);
+    threadID[0] = pthread_self();
     MSG *pmsg = (MSG*)msg;
     if((pmsg->fd) <0)
     {
@@ -926,7 +929,8 @@ void PrintDebugMesgStr(const char *format, ...)
 //检测文件是否有修改的线程
 void* FileModifyThreadProcess(void* filePathstr)
 {
-  threadID[4] = pthread_self();
+    prctl(PR_SET_NAME, (unsigned long)"FileWatch", 0, 0, 0);
+    threadID[4] = pthread_self();
   #define EVENT_BUF_LEN (1024 * (sizeof(struct inotify_event) + 16))
   char buffer[EVENT_BUF_LEN];
   
@@ -1016,6 +1020,7 @@ void* FileModifyThreadProcess(void* filePathstr)
 
 void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来的小票数据
 {
+    prctl(PR_SET_NAME, (unsigned long)"Socket", 0, 0, 0);
     threadID[3] = pthread_self();
     uint16_t buffOffset = 0;
     uint8_t stepStatus = 0;

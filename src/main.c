@@ -50,19 +50,22 @@ char** g_argv; //保存传入的参数
 char* g_program_path; //保存传入的程序路径
 int g_argc; //保存传入的参数总数
 int alarmTime = 0; //对超时报警的次数进行计数，超3 次停止
+int usbhidDataValid = 0; //USBHID接收到有效数据标志
 uint8_t isTrasferMode = 0; //是否正处于linux向码牌机传送收银信息  1=是   0=否
 uint8_t isCashMode = 0; //是否处于收银模式，1=是， 0=否， 意思是说有无收银机数据送到码牌机，有则主程序暂停时间显示
-                               //键盘按下现金、取消键，将清零此变量
+ //键盘按下现金、取消键，将清零此变量
+// atomic_int
+atomic_bool usbhidDataValidFlag = 0;
 
 pthread_mutex_t mtxMapaiStatus; //码牌机状态锁
 pthread_mutex_t mtxDisStatus; //键盘LED显示状态锁
 pthread_mutex_t mtxValueCount; //普通变量锁
-
 pthread_mutex_t mtxUSBdat; //USB数据锁
 pthread_mutex_t mtxMapaidat; //码码牌机数据锁
 pthread_mutex_t mtxCPYdata; //复制数据时加锁
 uint16_t DEBUG; //调试开关
 // #define DEBUG //打开调试信息
+
 
 int main(int argc, char *argv[])
 {
@@ -258,19 +261,53 @@ int main(int argc, char *argv[])
         exit(EXIT_FAILURE);
     }
     PrintMesgStr("[OK] 创建USB HID通讯线程成功\n");
+
+    atomic_store(&usbhidDataValid, 0); //将原子变量先清零
+    PrintMesgStr("[OK] 复位USB HID模块\n");
     GenerateUSBHIDResetMsg(USBHIDdat_MSG); //软件复位USB HID
     USBHIDtransferDat(USBHIDdat_MSG);
-    PrintMesgStr("[OK] 复位USB HID模块\n");
-    sleep(2);
+    for(int16_t ii = 0; ii<2; ii++)  //2秒内进行判断，超时就跳出
+    {
+       if(atomic_load(&usbhidDataValid) == 1)
+       {
+            if(ttyUSBHID_MSG->buff[6] == 0) 
+            {
+                PrintMesgStr("[WARNING] USB HID模块复位时没有响应回复，请检查模块是否正常\n");
+            } else if(ttyUSBHID_MSG->buff[6] == 1) PrintMesgStr("[OK] USB HID复位成功\n");
+                else PrintMesgStr("[WARNING] USB HID未知故障，0x%x\n", ttyUSBHID_MSG->buff[6]);
+            break; //跳出for
+       }
+       sleep(1);
+    }
+    if(atomic_load(&usbhidDataValid) == 0)
+    {
+        PrintMesgStr("[WARNING] USB HID模块复位时没有响应回复，请注意模块是否正常\n");
+    }
+
+
     PrintMesgStr("[NOTICE] 等待USB HID模块响应回复\n");
     GenerateUSBHIDCmdGetInfoMsg(USBHIDdat_MSG); //获取USB HID 芯片版本、状态等信息
+    atomic_store(&usbhidDataValid, 0); //将原子变量先清零
     USBHIDtransferDat(USBHIDdat_MSG);
-    sleep(3);
-    if(ttyUSBHID_MSG->buff[6] == 0) 
+    for(int16_t ii = 0; ii<3; ii++)  //3秒内进行判断，超时就跳出
     {
-        PrintMesgStr("[WARNING] USB HID模块没有响应回复，跳过该检查\n");
-    } else if(ttyUSBHID_MSG->buff[6] == 1) PrintMesgStr("[OK] USB HID模块连接成功\n");
-        else PrintMesgStr("[WARNING] USB HID未知故障，0x%x\n", ttyUSBHID_MSG->buff[6]);
+       if(atomic_load(&usbhidDataValid) == 1)
+       {
+            if(ttyUSBHID_MSG->buff[6] == 0) 
+            {
+                PrintMesgStr("[WARNING] USB HID模块获取芯片版本时没有响应回复，跳过该检查\n");
+            } else if(ttyUSBHID_MSG->buff[6] == 1) PrintMesgStr("[OK] USB HID模块连接成功\n");
+                else PrintMesgStr("[WARNING] USB HID未知故障，0x%x\n", ttyUSBHID_MSG->buff[6]);
+            break; //跳出for
+       }
+       sleep(1);
+    }
+    if(atomic_load(&usbhidDataValid) == 0)
+    {
+        PrintMesgStr("[WARNING] USB HID模块获取芯片版本没有响应回复，请注意模块是否正常\n");
+    }
+    
+    
 
     //创建文件是否修改检查线程，检查yan.dat与tel.dat文件
     GetFilePath(argc, argv); //获取传入main函数的yan.dat与tel.dat路径字符串

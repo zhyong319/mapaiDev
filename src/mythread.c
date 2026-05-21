@@ -307,6 +307,7 @@ void* TTYS0RxThreadProcess(void *msg)
 */
 void* TxThreadProcess(void *msg)
 {
+    pthread_mutex_lock(&mtxDevComm); //加锁
     MSG *pmsg = (MSG*)msg;
     if((pmsg->fd) < 0) 
     {
@@ -350,7 +351,7 @@ void* TxThreadProcess(void *msg)
     }
     PrintDebugMesgStr("\n");
     //结束 
-    // pthread_detach(pthread_self());
+    pthread_mutex_unlock(&mtxDevComm); 
     pthread_exit(msg);
 }
 
@@ -362,8 +363,7 @@ void* TxThreadProcess(void *msg)
 */
 void TTYtransferDat(void *msg)
 {
-    WaitMapaiReady();
-    pthread_mutex_lock(&mtxDevComm); 
+    WaitMapaiReady(); 
     pthread_t threadTTYTxID;
     // usleep(10000);
     if( pthread_create(&threadTTYTxID, NULL, TxThreadProcess, msg) !=0 )
@@ -373,7 +373,6 @@ void TTYtransferDat(void *msg)
         return;
     }
     pthread_join(threadTTYTxID, NULL); 
-    pthread_mutex_unlock(&mtxDevComm);
 }
 
 /*
@@ -381,8 +380,7 @@ void TTYtransferDat(void *msg)
 特点：不理会mapaistatus.workok标志，直接发送
 */
 void TTYtransferDatWithout(void *msg)
-{
-    pthread_mutex_lock(&mtxDevComm); 
+{ 
     pthread_t threadTTYTxID;
     // usleep(10000);
     if( pthread_create(&threadTTYTxID, NULL, TxThreadProcess, msg) !=0 )
@@ -392,7 +390,6 @@ void TTYtransferDatWithout(void *msg)
         return;
     } 
     pthread_join(threadTTYTxID, NULL);
-    pthread_mutex_unlock(&mtxDevComm);
 }
 
 
@@ -671,9 +668,8 @@ void* USBHIDTxThreadProcess(void *msg)
         PrintDebugMesgStr("%02x ", pmsg->buff[kk]);
     }
     PrintDebugMesgStr("\n");
-    pthread_mutex_unlock(&mtxUSBdat);
     //结束 
-    // pthread_detach(pthread_self());
+    pthread_mutex_unlock(&mtxUSBdat);
     pthread_exit(msg);
 }
 
@@ -724,7 +720,8 @@ void* USBHIDRxThreadProcess(void *msg)
                 memset(pttyUSBHIDRxBuff, 0, USBHIDBUFFSIZE);
                 ttyDatCount = 0;
                 maxDatLen = 0;
-                stepStatus = 1;               
+                stepStatus = 1;  
+                atomic_store(&usbhidDataValidFlag, 0);          
                 break;
 
             case 1: //接收到0x57,表示数据HEAD1
@@ -830,6 +827,7 @@ void* USBHIDRxThreadProcess(void *msg)
                     //数据校验正确
                     stepStatus = 0; //置位，重新接收新数据 
                     pmsg->len = ttyDatCount;  //长度含了校验位
+                    atomic_store(&usbhidDataValidFlag, 1);  
                     // CP pttyUSBHIDRxBuff的数据到 pmsg->buff
                     memcpy(pmsg->buff, pttyUSBHIDRxBuff, pmsg->len);
                     
@@ -1115,7 +1113,6 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                     // //1、先按条码和金额进行数据库查找，找到匹配的，删除
                     //开始mysql删除事务
                     PrintDebugMesgStr("[NOTICE] 小票类型: [ 退单 ]\n");
-                    PrintDebugMesgStr("[NOTICE] 正在解析小票内容\n");
                     pBillinfo->totalItem = AnalysisBill(pmsg->buff,pBillinfo); //解析小票中的数据
                     pBillinfo->totalPrice = GetBillTotalPrice(pmsg->buff);//获取小票中总金额的数据
                     PrintMesgStr("[NOTICE] 数据库删除事务开始\n");
@@ -1228,17 +1225,15 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                     CacelRepeateTrsfer();
                     alarm(0); //关闭定时巡问超时 
                     PrintMesgStr("[NOTICE] 小票类型 [ 正常销售 ]\n");
-                    PrintMesgStr("[NOTICE] 正在解析小票内容\n");
                     memset(pBillinfo, 0, sizeof(BILLINFO)); //更新数据前清空billinfo结构体数据
                     pBillinfo->totalItem = AnalysisBill(pmsg->buff,pBillinfo);
                     pBillinfo->totalPrice = GetBillTotalPrice(pmsg->buff);       
                     //打印小票内容，勿删此代码               
                     PrintMesgStr("[NOTICE] 数据总长度：%d 字节\n", buffOffset);
-                    PrintMesgStr("[NOTICE] 向码牌机发送商品信息\n");
                     uint16_t machItem =  MatchEAN13CODE(pBillinfo, pyaninfo); //匹配条码，并向码牌机传输数据
                     // DisplayTotalCash(pBillinfo->totalPrice); //（已放到线程尾进行）让键盘显示屏显示小票总金额,
                     // PrintMesgStr("[NOTICE] 向码牌机发送商品信息完成\n");
-                    printf("%-s\t\n", "小票信息");
+                    printf("\t%-s\n", "小票简讯");
                     printf("%-s\n", "=========================================================");
                     printf("%-12s\t%-s%-11s\n", "  单号    ", "| ", pBillinfo->billSN);
                     printf("%-12s\t%-s%-11d\n", "  商品总数", "| ", pBillinfo->totalItem);
@@ -1312,13 +1307,13 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                                 sqlite3_finalize(stmtInsert); //释放SQL对象
                                 goto END_IF_INSERT_BLOCK; //跳转
                             }
-                            PrintMesgStr("[NOTICE] 数据库执行指令\n");
+                            PrintMesgStr("[NOTICE] 数据库执行编译指令\n");
                             ret = sqlite3_step(stmtInsert); //执行SQL
                             if(ret != SQLITE_DONE) 
                             {
                                 PrintMesgStr("数据库执行写入失败，代码：%s\n", sqlite3_errmsg(g_sqlite));
                                 mysqlWriteFailed = 1;
-                                WriteMessage2Errorlog("<正常销售>数据库执行写入出错\n");
+                                WriteMessage2Errorlog("<正常销售>数据库执行命令出错\n");
                                 sqlite3_finalize(stmtInsert); //释放SQL对象
                                 goto END_IF_INSERT_BLOCK; //跳转
                             }

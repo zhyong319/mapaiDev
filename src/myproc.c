@@ -1314,7 +1314,7 @@ uint16_t MatchEAN13CODE(const BILLINFO *pbill, const YANINFO *pyaninfo)
     uint16_t itemCount =0; //记录匹配该条码的数量
     //extern uint16_t quantity;
     yanTotalItem = quantity;  
-    PrintMesgStr("[NOTICE] 开始传输匹配卷烟条码\n");
+    PrintMesgStr("[NOTICE] 开始传输匹配商品信息\n");
     // DisplayTotalCash(billtotalPrice); //让键盘显示屏显示小票总金额
     for(uint16_t billItem=0; billItem<billTotalItem; billItem++)
     {
@@ -1345,12 +1345,12 @@ uint16_t MatchEAN13CODE(const BILLINFO *pbill, const YANINFO *pyaninfo)
              
         }//yanItem for end
     } //billItem for end
-    PrintMesgStr("[NOTICE] 匹配总数共计：[ %d ]\n", machItem);
+    PrintMesgStr("[NOTICE] 匹配商品共计：[ %d ]\n", machItem);
     double othertotalPrice = 0;   
     othertotalPrice = billtotalPrice - yantotalPrice;  //获取其他金额的数值，其他金额中含有小数点
     if(GetMapaiStatus() ==0) //获取码牌机状态，如果不在线，发送激活数据，如果在线，直接发送金额数据
     {//如果没有通过USB HID发送的数据，先通过USB HID发送数据000，以激活码牌机响应     
-        PrintMesgStr("[WARNING] 码牌机离线，发送激活数据\n");
+        PrintMesgStr("[WARNING] 码牌机状态[离线]，发送激活数据\n");
         MSG* activeMsg = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * USBHIDKEYDATASIZE);
         if(activeMsg == NULL) { PrintMesgStr("[ERROR] 申请activeMsg内存空间失败\n"); WriteMessage2Errorlog("申请activeMsg内存空间失败\n");}
         activeMsg->fd = USBHIDFD;
@@ -1363,8 +1363,8 @@ uint16_t MatchEAN13CODE(const BILLINFO *pbill, const YANINFO *pyaninfo)
         // usleep(50000); //延时不可缺少  
         free(activeMsg); 
     }
-
-    PrintMesgStr("[NOTICE] 非卷烟金额：%.2f\n", othertotalPrice);
+    
+    PrintMesgStr("[NOTICE] 总金额[ %.2f ]  卷烟[ %.2f ]  其他商品[ %.2f ]\n", billtotalPrice, yantotalPrice ,othertotalPrice);
     //对其他金额大于999的情况进行处理
     if(othertotalPrice > 999)
     {
@@ -1426,7 +1426,7 @@ uint16_t MatchEAN13CODE(const BILLINFO *pbill, const YANINFO *pyaninfo)
         free(ttyS0_dat);
     } 
     
-    PrintMesgStr("[NOTICE] 码牌机数据已全部传输完成\n");
+    // PrintMesgStr("[NOTICE] 码牌机数据已全部传输完成\n");
     return machItem;
 }
 

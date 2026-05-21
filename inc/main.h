@@ -22,6 +22,7 @@
 #include "mysqlite3.h"
 #include "mysocket.h"
 #include "log.h"
+#include <stdatomic.h>
 
 #define stepRepeatMSGCountMAX 1
 extern MSG* ttyS0_copy;
@@ -52,10 +53,11 @@ extern pthread_mutex_t mtxValueCount;
 extern pthread_mutex_t mtxUSBdat;
 extern pthread_mutex_t mtxMapaidat;
 extern pthread_mutex_t mtxCPYdata;
+extern pthread_mutex_t mtxFlagLock;
 extern uint16_t DEBUG;
 extern char** g_argv; //保存传入的参数
 extern char* g_program_path; //保存传入的程序路径
 extern int g_argc; //保存传入的参数总数
-
+extern atomic_bool usbhidDataValidFlag;
 void CacelRepeateTrsfer();
 #endif

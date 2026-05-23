@@ -69,7 +69,7 @@ uint16_t DEBUG; //调试开关
 
 int main(int argc, char *argv[])
 {
-    prctl(PR_SET_NAME, (unsigned long)"mapai.master", 0, 0, 0);
+    prctl(PR_SET_NAME, (unsigned long)"master", 0, 0, 0);
     g_argc = argc;
     g_program_path = argv[0];
     g_argv = argv;

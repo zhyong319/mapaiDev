@@ -194,13 +194,13 @@ void TransferUSBHIDKey(void *msg, uint8_t keyvalue)
 {
     GenerateUSBHIDKeyPressMsg(msg, keyvalue);
     USBHIDtransferDat(msg);
-    usleep(7000);
+    usleep(5200);
     GenerateUSBHIDKeyReleaseMsg(msg);
     USBHIDtransferDat(msg);
     if(keyvalue == USBHIDKEY_CONFIRM) //是确认键
     usleep(700000);
     else 
-    usleep(10000);
+    usleep(9200);
 
 }
 
@@ -1348,7 +1348,7 @@ uint16_t MatchEAN13CODE(const BILLINFO *pbill, const YANINFO *pyaninfo)
     PrintMesgStr("[NOTICE] 匹配商品共计：[ %d ]\n", machItem);
     double othertotalPrice = 0;   
     othertotalPrice = billtotalPrice - yantotalPrice;  //获取其他金额的数值，其他金额中含有小数点
-    if(GetMapaiStatus() ==0) //获取码牌机状态，如果不在线，发送激活数据，如果在线，直接发送金额数据
+    if((GetMapaiStatus() ==0) && (othertotalPrice > 0.0)) //获取码牌机状态，如果不在线，发送激活数据，如果在线，直接发送金额数据
     {//如果没有通过USB HID发送的数据，先通过USB HID发送数据000，以激活码牌机响应     
         PrintMesgStr("[WARNING] 码牌机状态[离线]，发送激活数据\n");
         MSG* activeMsg = (MSG*)malloc(sizeof(MSG) + sizeof(uint8_t) * USBHIDKEYDATASIZE);
@@ -1357,10 +1357,8 @@ uint16_t MatchEAN13CODE(const BILLINFO *pbill, const YANINFO *pyaninfo)
         for(uint16_t loopCount=0; loopCount<1; loopCount++) 
         { //在模拟键盘发送其他金额含小数点时，先用USB的模式发送000并回车，激活码牌机
             TransferUSBHIDKey(activeMsg, USBHIDKEY_0);
-            // usleep(15000);
         }  
         TransferUSBHIDKey(activeMsg, USBHIDKEY_CONFIRM);  
-        // usleep(50000); //延时不可缺少  
         free(activeMsg); 
     }
     
@@ -1380,10 +1378,10 @@ uint16_t MatchEAN13CODE(const BILLINFO *pbill, const YANINFO *pyaninfo)
             for(uint16_t loopCount=0; loopCount<3; loopCount++)
             {
                 TransferUSBHIDKey(pre999MSG, USBHIDKEY_9); 
-                // usleep(15000);
+             
             }
             TransferUSBHIDKey(pre999MSG, USBHIDKEY_CONFIRM);  //确认 
-            // usleep(50000); //延时不可缺少 
+            
         }
         free(pre999MSG);
         // PrintMesgStr("[NOTICE] 金额拆分处理完成\n");

@@ -990,19 +990,48 @@ void* FileModifyThreadProcess(void* filePathstr)
                   if(event->wd == yanwd)  //
                   {
                     PrintMesgStr("[NOTICE] yan.csv 文件已修改\n");
+                    sleep(1); //延时一下，等待文件操作全部结束
+                    if(yanwd > 0)
+                    {
+                        inotify_rm_watch(inotify_fd, yanwd);
+                        yanwd = 0;
+                        yanwd= inotify_add_watch(inotify_fd, filePathStru.yanFilePathStr, IN_MODIFY | IN_ATTRIB | IN_DELETE_SELF);
+                        if (yanwd < 0) 
+                        {
+                            PrintMesgStr("[ERROR] yan.csv 添加入监视失败，已终止程序\n");
+                            WriteMessage2Errorlog("yan.csv 添加入监视失败，已终止程序\n");
+                            close(inotify_fd);
+                        }
+                    }
                     /*
                     增加文件操作的处理
                     */
                     free(pyaninfo); //删除之前MALLOC的空间，
+                    pyaninfo = NULL;
                     GetYanInfoObject(); //重新打开yan.dat文件，并读取数据
                   }
+
                   if(event->wd == telwd)
                   {
                     PrintMesgStr("[NOTICE] tel.csv 文件已修改\n");
+                    sleep(1); //延时一下，等待文件操作全部结束
+                    if(telwd > 0)
+                    {
+                        inotify_rm_watch(inotify_fd, telwd);
+                        telwd = 0;
+                        telwd = inotify_add_watch(inotify_fd, filePathStru.telFilePathStr, IN_MODIFY | IN_ATTRIB | IN_DELETE_SELF);
+                        if (telwd < 0) 
+                        {
+                            PrintMesgStr("[ERROR] tel.csv 添加入监视失败，已终止程序\n");
+                            WriteMessage2Errorlog("tel.csv 添加入监视失败，已终止程序\n");
+                            close(inotify_fd);
+                        }
+                    }
                     /*
                     增加文件操作的处理
                     */
                    free(ptel); //删除之前MALLOC的空间，
+                   ptel = NULL;
                    GetTelInfoObject(); //重新打开tel.dat文件，并读取数据
                   }
                   ptr += sizeof(struct inotify_event) + event->len; //指针位置增加

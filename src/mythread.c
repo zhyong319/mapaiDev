@@ -226,7 +226,7 @@ void* TTYS0RxThreadProcess(void *msg)
 
                     alarm(0); //收到主机回复，取消alarm信号
                     pthread_mutex_lock(&mtxValueCount);
-                    alarmTime = 0; // 对此变量清零
+                    atomic_store(&alarmTime, 0);; // 对此变量清零
                     pthread_mutex_unlock(&mtxValueCount);
                     switch(mapaiCommand.mode)
                     {
@@ -262,13 +262,13 @@ void* TTYS0RxThreadProcess(void *msg)
                             pthread_mutex_unlock(&mtxCPYdata);
                             alarm(10); //10秒后，无再次巡问，则发送会员号码激活码牌
                             pthread_mutex_lock(&mtxDisStatus);
-                            if(g_funMode == 2)  //处于显示--------状态时
+                            if(atomic_load(&g_funMode) == 2)  //处于显示--------状态时
                             {
-                                g_funMode = 0; //与码牌机恢复连线时，置MODE状态为正常状态
+                                atomic_store(&g_funMode, 0); //与码牌机恢复连线时，置MODE状态为正常状态
                                 pthread_mutex_lock(&mtxValueCount);
-                                isCashMode = 0;//清零收银模式，否则码牌机联机时，键盘LED显示状态不正确
+                                atomic_store(&isCashMode, 0);//清零收银模式，否则码牌机联机时，键盘LED显示状态不正确
                                 pthread_mutex_unlock(&mtxValueCount);
-                                PrintMesgStr("[NOTICE] 码牌机在线，当前显示模式：%d\n", g_funMode);
+                                PrintMesgStr("[NOTICE] 码牌机在线，当前显示模式：%d\n", atomic_load(&g_funMode));
                             }
                             pthread_mutex_unlock(&mtxDisStatus);
                             break;
@@ -584,7 +584,7 @@ void* TTYUSBRxThreadProcess(void *msg)
                     {
                         uint8_t isTrasferModeCopy = 0;
                         pthread_mutex_lock(&mtxValueCount);
-                        isTrasferModeCopy = isTrasferMode; //生成副本
+                        isTrasferModeCopy = atomic_load(&isTrasferMode); //生成副本
                         pthread_mutex_unlock(&mtxValueCount);
                         if((keyCommand.dat[4] == 0x01) && (isTrasferModeCopy == 0)) //小键盘有键按下
                         {
@@ -610,13 +610,13 @@ void* TTYUSBRxThreadProcess(void *msg)
                             if(keyCommand.dat[5] == KEY_CASH) //如果是现金键
                             {
                                 pthread_mutex_lock(&mtxValueCount);
-                                isCashMode = 0; //清零变量，让主程序显示时间
+                                atomic_store(&isCashMode, 0); //清零变量，让主程序显示时间
                                 pthread_mutex_unlock(&mtxValueCount);
                             }
                             if(keyCommand.dat[5] == KEY_CANCEL) //如果是取消键
                             {
                                 pthread_mutex_lock(&mtxValueCount);
-                                isCashMode = 0;//清零变量，让主程序显示时间
+                                atomic_store(&isCashMode, 0);//清零变量，让主程序显示时间
                                 pthread_mutex_unlock(&mtxValueCount);
                             }
                         }
@@ -1139,8 +1139,8 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 const char commitStr[] = "COMMIT;";
                 const char cancelStr[] = "ROLLBACK;";
                 pthread_mutex_lock(&mtxValueCount);
-                isCashMode = 1;
-                isTrasferMode = 1;
+                atomic_store(&isCashMode, 1);
+                atomic_store(&isTrasferMode, 1);
                 pthread_mutex_unlock(&mtxValueCount);
                 if(IsReturnBill(pmsg->buff) == 1) //数据是退货单
                 {//退货单处理  
@@ -1387,7 +1387,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
  
                 } // if else{} 结束
                 pthread_mutex_lock(&mtxValueCount);
-                isTrasferMode = 0; //正在向码牌机传输数据标志位清零
+                atomic_store(&isTrasferMode, 0); //正在向码牌机传输数据标志位清零
                 pthread_mutex_unlock(&mtxValueCount);
                 DisplayTotalCash(pBillinfo->totalPrice); //让键盘显示屏显示小票总金额
                 //CASE 2代码处理结束

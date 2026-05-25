@@ -44,10 +44,10 @@ extern uint8_t *pttyS0RxBuff; // 码牌机接收数据缓存指针
 // extern uint8_t *pttyS1RxBuff; //收银机接收数据缓存指针
 extern uint8_t *pttyUSBRxBuff; //码牌机键盘接收数据缓存指针
 extern uint8_t *pttyUSBHIDRxBuff;//USB HID模块接收数据的缓存指针
-extern uint8_t isCashMode;
-extern volatile uint8_t g_funMode;
-extern uint8_t isTrasferMode;
-extern int alarmTime;
+extern atomic_bool isCashMode;
+extern atomic_bool isTrasferMode;
+extern atomic_int alarmTime;
+extern atomic_bool usbhidDataValid;
 extern pthread_mutex_t mtxMapaiStatus;
 extern pthread_mutex_t mtxDisStatus;
 extern pthread_mutex_t mtxValueCount;
@@ -61,5 +61,6 @@ extern char** g_argv; //保存传入的参数
 extern char* g_program_path; //保存传入的程序路径
 extern int g_argc; //保存传入的参数总数
 extern atomic_bool usbhidDataValidFlag;
+extern atomic_int g_funMode;
 void CacelRepeateTrsfer();
 #endif

@@ -45,17 +45,18 @@ uint8_t *pttyS0RxBuff =NULL;
 uint8_t *pttyUSBRxBuff =NULL;
 uint8_t *pttyUSBHIDRxBuff =NULL;
 uint8_t stepRepeatMSGCount = 0; //记录重复发送消息的次数
-volatile uint8_t g_funMode = 0; //在任务1中多模式计数， =0：显示时间  =1：显示字符与编码  =2：显示------
+// volatile uint8_t g_funMode = 0; //在任务1中多模式计数， =0：显示时间  =1：显示字符与编码  =2：显示------
+atomic_int g_funMode = ATOMIC_VAR_INIT(0);
 char** g_argv; //保存传入的参数
 char* g_program_path; //保存传入的程序路径
 int g_argc; //保存传入的参数总数
-int alarmTime = 0; //对超时报警的次数进行计数，超3 次停止
-int usbhidDataValid = 0; //USBHID接收到有效数据标志
-uint8_t isTrasferMode = 0; //是否正处于linux向码牌机传送收银信息  1=是   0=否
-uint8_t isCashMode = 0; //是否处于收银模式，1=是， 0=否， 意思是说有无收银机数据送到码牌机，有则主程序暂停时间显示
+atomic_int alarmTime = ATOMIC_VAR_INIT(0); //对超时报警的次数进行计数，超3 次停止
+atomic_bool usbhidDataValid = ATOMIC_VAR_INIT(0); //USBHID接收到有效数据标志
+atomic_bool isTrasferMode = ATOMIC_VAR_INIT(0); //是否正处于linux向码牌机传送收银信息  1=是   0=否
+atomic_bool isCashMode = ATOMIC_VAR_INIT(0); //是否处于收银模式，1=是， 0=否， 意思是说有无收银机数据送到码牌机，有则主程序暂停时间显示
  //键盘按下现金、取消键，将清零此变量
 // atomic_int
-atomic_bool usbhidDataValidFlag = 0;
+atomic_bool usbhidDataValidFlag = ATOMIC_VAR_INIT(0);
 
 pthread_mutex_t mtxMapaiStatus; //码牌机状态锁
 pthread_mutex_t mtxDisStatus; //键盘LED显示状态锁
@@ -425,17 +426,17 @@ int main(int argc, char *argv[])
                 taskCount[0]++;
                 if(taskCount[0] == TASKCOUNTMAXVALUE) taskCount[0] = 0xff;//计数到指定值后，置0XFF，计数值不能为0xff
                 pthread_mutex_lock(&mtxDisStatus);
-                if((!isCashMode) && (g_funMode == 0))
+                if((!atomic_load(&isCashMode)) && (atomic_load(&g_funMode) == 0))
                 {
                    
                     DisplayLEDTime(); //向LED显示屏刷新时间
                 }
-                else if((!isCashMode) && (g_funMode == 1))
+                else if((!atomic_load(&isCashMode)) && (atomic_load(&g_funMode) == 1))
                 {
                     DisplayLEDTest(); //向LED显示字符与数字的对应
                     
                 } 
-                else if(g_funMode == 2)
+                else if(atomic_load(&g_funMode) == 2)
                 {
                     DisplayLEDLine(); //向LED显示------
                 }

@@ -434,12 +434,12 @@ int main(int argc, char *argv[])
                 taskCount[0]++;
                 if(taskCount[0] == TASKCOUNTMAXVALUE) taskCount[0] = 0xff;//计数到指定值后，置0XFF，计数值不能为0xff
                 pthread_mutex_lock(&mtxDisStatus);
-                if((!atomic_load(&isCashMode)) && (atomic_load(&g_funMode) == 0))
+                if((atomic_load(&isCashMode) == 0) && (atomic_load(&g_funMode) == 0))
                 {
                    
                     DisplayLEDTime(); //向LED显示屏刷新时间
                 }
-                else if((!atomic_load(&isCashMode)) && (atomic_load(&g_funMode) == 1))
+                else if((atomic_load(&isCashMode) == 0) && (atomic_load(&g_funMode) == 1))
                 {
                     DisplayLEDTest(); //向LED显示字符与数字的对应
                     
@@ -471,7 +471,10 @@ int main(int argc, char *argv[])
 
             case 3: //对创建的线程进行检测，如果有线程崩溃，程序重新自启动
              //   PrintMesgStr("task 3: running\n");
-                    
+                task = 0;
+                taskCount[2]++; 
+                if(taskCount[2] == TASKCOUNTMAXVALUE) taskCount[2] = 0xff; //计数到指定值后，置0XFF，计数值不能为0xff
+
                 static struct timeval tv1 = {.tv_sec = 0, .tv_usec = 0};//计时1
                 static struct timeval tv2 = {.tv_sec = 0, .tv_usec = 0};//计时2
                 gettimeofday(&tv2, NULL);//获取自1970年以来的秒数
@@ -479,10 +482,7 @@ int main(int argc, char *argv[])
                 {
                     tv1.tv_sec = tv2.tv_sec;
                     tv1.tv_usec = tv2.tv_usec; 
-                } else break; //时间没有到，if判断不成立，提前结束 
-                task = 0;
-                taskCount[2]++; 
-                if(taskCount[2] == TASKCOUNTMAXVALUE) taskCount[2] = 0xff; //计数到指定值后，置0XFF，计数值不能为0xff
+                } else break; //时间没有到，if判断不成立，提前结束本次任务，等待下一次任务时间片 
                 static u_int16_t ret = 0; //记录每次比对结果
                 static uint8_t ii=0; //记录当前是几次循环查询
                 switch(ii)
@@ -502,7 +502,7 @@ int main(int argc, char *argv[])
                             ret <<= 1;
                         }
                         ii++;
-                        // usleep(150000); //延时 150ms 避免频繁刷新
+                      
                         break;
                     
                         case THREADMAXNUM:

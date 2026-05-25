@@ -582,17 +582,14 @@ void* TTYUSBRxThreadProcess(void *msg)
                     PrintDebugMesgStr("\n");
                     if(keyCommand.head == 0x02) //如果是02开头的数据包
                     {
-                        uint8_t isTrasferModeCopy = 0;
-                        pthread_mutex_lock(&mtxValueCount);
-                        isTrasferModeCopy = atomic_load(&isTrasferMode); //生成副本
-                        pthread_mutex_unlock(&mtxValueCount);
-                        if((keyCommand.dat[4] == 0x01) && (isTrasferModeCopy == 0)) //小键盘有键按下
+                        
+                        if((keyCommand.dat[4] == 0x01) && (atomic_load(&isTrasferMode) == 0)) //小键盘有键按下
                         {
                             GenerateKeyPressMsg(ttyS0_copy, keyCommand.dat[5]); //keyCommand.dat[5]键值
                             TTYtransferDat(ttyS0_copy);
                         }
                     
-                        if((keyCommand.dat[4] == 0x00) && (isTrasferModeCopy == 0)) //按键释放且主机向码牌机数据传输完成时才
+                        if((keyCommand.dat[4] == 0x00) && (atomic_load(&isTrasferMode) == 0)) //按键释放且主机向码牌机数据传输完成时才
                         {
                             GenerateKeyReleaseMsg(ttyS0_copy, keyCommand.dat[5]);
                             TTYtransferDat(ttyS0_copy);
@@ -612,12 +609,14 @@ void* TTYUSBRxThreadProcess(void *msg)
                                 pthread_mutex_lock(&mtxValueCount);
                                 atomic_store(&isCashMode, 0); //清零变量，让主程序显示时间
                                 pthread_mutex_unlock(&mtxValueCount);
+                                // PrintMesgStr("当前isCashMode: %d\n", atomic_load(&isCashMode));
                             }
                             if(keyCommand.dat[5] == KEY_CANCEL) //如果是取消键
                             {
                                 pthread_mutex_lock(&mtxValueCount);
                                 atomic_store(&isCashMode, 0);//清零变量，让主程序显示时间
                                 pthread_mutex_unlock(&mtxValueCount);
+                                // PrintMesgStr("当前isCashMode: %d\n", atomic_load(&isCashMode));
                             }
                         }
                     }

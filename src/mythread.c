@@ -724,7 +724,7 @@ void* USBHIDRxThreadProcess(void *msg)
                 ttyDatCount = 0;
                 maxDatLen = 0;
                 stepStatus = 1;  
-                atomic_store(&usbhidDataValidFlag, 0);          
+                atomic_store(&usbhidDataValid, 0);          
                 break;
 
             case 1: //接收到0x57,表示数据HEAD1
@@ -830,7 +830,7 @@ void* USBHIDRxThreadProcess(void *msg)
                     //数据校验正确
                     stepStatus = 0; //置位，重新接收新数据 
                     pmsg->len = ttyDatCount;  //长度含了校验位
-                    atomic_store(&usbhidDataValidFlag, 1);  
+                    atomic_store(&usbhidDataValid, 1);  
                     // CP pttyUSBHIDRxBuff的数据到 pmsg->buff
                     memcpy(pmsg->buff, pttyUSBHIDRxBuff, pmsg->len);
                     
@@ -1411,7 +1411,6 @@ void* KeyBoardledTxThreadProcess(void *msg)
     MSG* disMSG = (MSG*)msg;
     ssize_t ret = 0;
     ret = write(disMSG->fd, disMSG->buff, disMSG->len);
-    // usleep(60000); //delay 60ms
     if(ret == -1) 
     {
         PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 

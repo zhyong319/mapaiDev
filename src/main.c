@@ -45,18 +45,16 @@ uint8_t *pttyS0RxBuff =NULL;
 uint8_t *pttyUSBRxBuff =NULL;
 uint8_t *pttyUSBHIDRxBuff =NULL;
 uint8_t stepRepeatMSGCount = 0; //记录重复发送消息的次数
-// volatile uint8_t g_funMode = 0; //在任务1中多模式计数， =0：显示时间  =1：显示字符与编码  =2：显示------
-atomic_int g_funMode = ATOMIC_VAR_INIT(0);
+ 
 char** g_argv; //保存传入的参数
 char* g_program_path; //保存传入的程序路径
 int g_argc; //保存传入的参数总数
-atomic_int alarmTime = ATOMIC_VAR_INIT(0); //对超时报警的次数进行计数，超3 次停止
-atomic_bool usbhidDataValid = ATOMIC_VAR_INIT(0); //USBHID接收到有效数据标志
-atomic_bool isTrasferMode = ATOMIC_VAR_INIT(0); //是否正处于linux向码牌机传送收银信息  1=是   0=否
-atomic_bool isCashMode = ATOMIC_VAR_INIT(0); //是否处于收银模式，1=是， 0=否， 意思是说有无收银机数据送到码牌机，有则主程序暂停时间显示
- //键盘按下现金、取消键，将清零此变量
-// atomic_int
-atomic_bool usbhidDataValidFlag = ATOMIC_VAR_INIT(0);
+
+atomic_int g_funMode;//在任务1中多模式计数， =0：显示时间  =1：显示字符与编码  =2：显示------
+atomic_int alarmTime; //对超时报警的次数进行计数，超3 次停止
+atomic_bool isTrasferMode; //是否正处于linux向码牌机传送收银信息  1=是   0=否
+atomic_bool isCashMode; //是否处于收银模式，1=是， 0=否， 意思是说有无收银机数据送到码牌机，有则主程序暂停时间显示
+atomic_bool usbhidDataValid; //USBHID接收到有效数据标志
 
 pthread_mutex_t mtxMapaiStatus; //码牌机状态锁
 pthread_mutex_t mtxDisStatus; //键盘LED显示状态锁
@@ -129,7 +127,17 @@ int main(int argc, char *argv[])
     if(ttyUSB_MSG == NULL) {PrintMesgStr("[ERROR] malloc MSG struct failed\n"); WriteMessage2Errorlog("申请MSG结构体失败\n"); return EXIT_FAILURE;}
     if(ttyS0_MSG == NULL) {PrintMesgStr("[ERROR] malloc MSG struct failed\n"); WriteMessage2Errorlog("申请MSG结构体失败\n"); return EXIT_FAILURE;}
     if(ttyUSBHID_MSG == NULL) {PrintMesgStr("[ERROR] malloc MSG struct failed\n"); WriteMessage2Errorlog("申请MSG结构体失败\n"); return EXIT_FAILURE;}
+    //初始化原子量
+    PrintMesgStr("[NOTICE] 初始化原子变量\n");
+    atomic_init(&g_funMode, 0);
+    atomic_init(&alarmTime, 0);
+    atomic_init(&usbhidDataValid, 0);
+    atomic_init(&isTrasferMode, 0);
+    atomic_init(&isCashMode, 0);
+    // atomic_init(&usbhidDataValidFlag, 0);
+    
     //初始化互拆锁
+    PrintMesgStr("[NOTICE] 初始化互斥锁\n");
     MutexInit(&mtxDevComm); 
     MutexInit(&mtxMapaiStatus);
     MutexInit(&mtxDisStatus);
@@ -463,6 +471,15 @@ int main(int argc, char *argv[])
 
             case 3: //对创建的线程进行检测，如果有线程崩溃，程序重新自启动
              //   PrintMesgStr("task 3: running\n");
+                    
+                static struct timeval tv1 = {.tv_sec = 0, .tv_usec = 0};//计时1
+                static struct timeval tv2 = {.tv_sec = 0, .tv_usec = 0};//计时2
+                gettimeofday(&tv2, NULL);//获取自1970年以来的秒数
+                if(((tv2.tv_sec - tv1.tv_sec) >= 2) && (tv2.tv_usec - tv1.tv_usec) >= 1) //判断前后执行是否超过了2秒，方便后面每秒对进程是否存活进行判断
+                {
+                    tv1.tv_sec = tv2.tv_sec;
+                    tv1.tv_usec = tv2.tv_usec; 
+                } else break; //时间没有到，if判断不成立，提前结束 
                 task = 0;
                 taskCount[2]++; 
                 if(taskCount[2] == TASKCOUNTMAXVALUE) taskCount[2] = 0xff; //计数到指定值后，置0XFF，计数值不能为0xff
@@ -485,10 +502,10 @@ int main(int argc, char *argv[])
                             ret <<= 1;
                         }
                         ii++;
-                        usleep(100000); //延时 100ms 避免频繁刷新
+                        // usleep(150000); //延时 150ms 避免频繁刷新
                         break;
                     
-                    case THREADMAXNUM:
+                        case THREADMAXNUM:
                         ii = 0; //重置状态
                         uint16_t mask = (1 << THREADMAXNUM) - 1;
                         if(ret<mask) //0X1f值为二进制11111，如果线程增加，此值也需要相应的更改
@@ -518,7 +535,7 @@ int main(int argc, char *argv[])
                 task = 0;
                 break;
         } //最外层switch结束
-        // usleep(100000); //延时 100ms 避免频繁刷新
+        usleep(20000); //延时 20ms 避免频繁刷新
     } //while end
     return 0;    
 }

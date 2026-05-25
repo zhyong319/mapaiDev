@@ -11,12 +11,9 @@ void MutexInit(pthread_mutex_t* pmtx)
 {//初始化MUTEX变量，失败直接退出程序
     if (pthread_mutex_init(pmtx, NULL) != 0)
     {
-        fprintf(stderr, "[ERROR] Error initializing the mutex.\n");
+        fprintf(stderr, "[ERROR] 初始化互斥锁失败.\n");
         exit(EXIT_FAILURE);
-    }   else 
-        {
-            PrintMesgStr("[NOTICE] 初始化mutex(%p)锁成功\n", pmtx);
-        } 
+    } 
 }
 
 //送出去的数据包计算

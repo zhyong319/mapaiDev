@@ -24,7 +24,7 @@
 #include "log.h"
 #include <stdatomic.h>
 #include <sys/prctl.h>
-
+#include <sys/time.h>
 #define stepRepeatMSGCountMAX 1
 extern MSG* ttyS0_copy;
 extern MSG* ttyS0_verMSG; //保存生成的版本回复信息
@@ -60,7 +60,6 @@ extern uint16_t DEBUG;
 extern char** g_argv; //保存传入的参数
 extern char* g_program_path; //保存传入的程序路径
 extern int g_argc; //保存传入的参数总数
-extern atomic_bool usbhidDataValidFlag;
 extern atomic_int g_funMode;
 void CacelRepeateTrsfer();
 #endif

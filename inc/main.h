@@ -45,7 +45,7 @@ extern uint8_t *pttyS0RxBuff; // 码牌机接收数据缓存指针
 extern uint8_t *pttyUSBRxBuff; //码牌机键盘接收数据缓存指针
 extern uint8_t *pttyUSBHIDRxBuff;//USB HID模块接收数据的缓存指针
 extern uint8_t isCashMode;
-extern uint8_t g_funMode;
+extern volatile uint8_t g_funMode;
 extern uint8_t isTrasferMode;
 extern int alarmTime;
 extern pthread_mutex_t mtxMapaiStatus;
@@ -55,6 +55,7 @@ extern pthread_mutex_t mtxUSBdat;
 extern pthread_mutex_t mtxMapaidat;
 extern pthread_mutex_t mtxCPYdata;
 extern pthread_mutex_t mtxFlagLock;
+extern pthread_mutex_t mtxKeyBoardLEDdev;
 extern uint16_t DEBUG;
 extern char** g_argv; //保存传入的参数
 extern char* g_program_path; //保存传入的程序路径

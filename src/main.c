@@ -45,7 +45,7 @@ uint8_t *pttyS0RxBuff =NULL;
 uint8_t *pttyUSBRxBuff =NULL;
 uint8_t *pttyUSBHIDRxBuff =NULL;
 uint8_t stepRepeatMSGCount = 0; //记录重复发送消息的次数
-uint8_t g_funMode = 0; //在任务1中多模式计数， =0：显示时间  =1：显示字符与编码  =2：显示------
+volatile uint8_t g_funMode = 0; //在任务1中多模式计数， =0：显示时间  =1：显示字符与编码  =2：显示------
 char** g_argv; //保存传入的参数
 char* g_program_path; //保存传入的程序路径
 int g_argc; //保存传入的参数总数
@@ -63,6 +63,7 @@ pthread_mutex_t mtxValueCount; //普通变量锁
 pthread_mutex_t mtxUSBdat; //USB数据锁
 pthread_mutex_t mtxMapaidat; //码码牌机数据锁
 pthread_mutex_t mtxCPYdata; //复制数据时加锁
+pthread_mutex_t mtxKeyBoardLEDdev; // keyboard led显示设备
 uint16_t DEBUG; //调试开关
 // #define DEBUG //打开调试信息
 
@@ -136,6 +137,7 @@ int main(int argc, char *argv[])
     MutexInit(&mtxUSBdat);
     MutexInit(&mtxMapaidat);
     MutexInit(&mtxCPYdata);
+    MutexInit(&mtxKeyBoardLEDdev);
     /*------ SQLite3 ------*/
     if(SQLite3Open()) //失败，直接退出程序
     {
@@ -515,7 +517,7 @@ int main(int argc, char *argv[])
                 task = 0;
                 break;
         } //最外层switch结束
-        
+        // usleep(100000); //延时 100ms 避免频繁刷新
     } //while end
     return 0;    
 }

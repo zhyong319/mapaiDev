@@ -71,7 +71,7 @@ void SigProcHandlerRestart(const int sig)
 //信号SIGUSR1处理函数, 定位多功能显示，根据g_funMode的值，实现相应的功能
 void SigProcHandlerMode(const int sig)
 {
-    pthread_mutex_lock(&mtxDisStatus);
+    // pthread_mutex_lock(&mtxDisStatus);
     switch(g_funMode)
     {
         case 0:
@@ -86,7 +86,7 @@ void SigProcHandlerMode(const int sig)
             g_funMode = 0;
             break;
     }
-    pthread_mutex_unlock(&mtxDisStatus);
+    // pthread_mutex_unlock(&mtxDisStatus);
     PrintMesgStr("[NOTICE] 当前显示模式：%d\n", g_funMode);
 }
 

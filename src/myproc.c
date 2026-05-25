@@ -1937,14 +1937,13 @@ void DisplayTotalCash(const double total)
     }
     checksum ^= 0x02; //模拟码牌机发送数据到键盘，固定与0x02异或
     *(disDat+(disDatSize-1)) = checksum;
-    ssize_t ret = 0;
-    ret = write(ttyUSBFD, disDat, disDatSize);
-    // usleep(60000); //delay 60ms
-    if(ret == -1) 
-    {
-        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
-        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
-    } 
+   
+    MSG* KeyledMSG = malloc(sizeof(MSG) + sizeof(uint8_t) * disDatSize);
+    KeyledMSG->fd = ttyUSBFD;
+    KeyledMSG->len = disDatSize;
+    memcpy(KeyledMSG->buff, disDat, disDatSize);
+    TransferKeyBoardledDat(KeyledMSG);
+    free(KeyledMSG);
 }
 
 /*
@@ -1969,14 +1968,13 @@ void DisplayLEDClear()
     }
     checksum ^= 0x02; //模拟码牌机发送数据到键盘，固定与0x02异或
     *(disDat+(disDatSize-1)) = checksum;
-    ssize_t ret = 0;
-    ret = write(ttyUSBFD, disDat, disDatSize);
-    // usleep(40000); //delay 60ms
-    if(ret == -1) 
-    {
-        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
-        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
-    }
+    
+    MSG* KeyledMSG = malloc(sizeof(MSG) + sizeof(uint8_t) * disDatSize);
+    KeyledMSG->fd = ttyUSBFD;
+    KeyledMSG->len = disDatSize;
+    memcpy(KeyledMSG->buff, disDat, disDatSize);
+    TransferKeyBoardledDat(KeyledMSG);
+    free(KeyledMSG);
 }
 
 
@@ -2055,14 +2053,13 @@ void DisplayLEDTime()
     }
     checksum ^= 0x02; //模拟码牌机发送数据到键盘，固定与0x02异或
     *(disDat+(disDatSize-1)) = checksum;
-    ssize_t ret = 0;
-    ret = write(ttyUSBFD, disDat, disDatSize);
-    // usleep(60000); //delay 60ms
-    if(ret == -1) 
-    {
-        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
-        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
-    }
+
+    MSG* KeyledMSG = malloc(sizeof(MSG) + sizeof(uint8_t) * disDatSize);
+    KeyledMSG->fd = ttyUSBFD;
+    KeyledMSG->len = disDatSize;
+    memcpy(KeyledMSG->buff, disDat, disDatSize);
+    TransferKeyBoardledDat(KeyledMSG);
+    free(KeyledMSG);
 }
 
 
@@ -2095,14 +2092,13 @@ void DisplayLEDWelcom()
     }
     checksum ^= 0x02; //模拟码牌机发送数据到键盘，固定与0x02异或
     *(disDat+(disDatSize-1)) = checksum;
-    ssize_t ret = 0;
-    ret = write(ttyUSBFD, disDat, disDatSize);
-    usleep(60000); //delay 60ms
-    if(ret == -1) 
-    {
-        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
-        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
-    }
+    
+    MSG* KeyledMSG = malloc(sizeof(MSG) + sizeof(uint8_t) * disDatSize);
+    KeyledMSG->fd = ttyUSBFD;
+    KeyledMSG->len = disDatSize;
+    memcpy(KeyledMSG->buff, disDat, disDatSize);
+    TransferKeyBoardledDat(KeyledMSG);
+    free(KeyledMSG);
 }
 
 
@@ -2181,14 +2177,14 @@ void DisplayLEDTest()
     }
     checksum ^= 0x02; //模拟码牌机发送数据到键盘，固定与0x02异或
     *(disDat+(disDatSize-1)) = checksum;
-    ssize_t ret = 0;
-    ret = write(ttyUSBFD, disDat, disDatSize);
-    // usleep(60000); //delay 60ms
-    if(ret == -1) 
-    {
-        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
-        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
-    }
+    
+    MSG* KeyledMSG = malloc(sizeof(MSG) + sizeof(uint8_t) * disDatSize);
+    KeyledMSG->fd = ttyUSBFD;
+    KeyledMSG->len = disDatSize;
+    memcpy(KeyledMSG->buff, disDat, disDatSize);
+    TransferKeyBoardledDat(KeyledMSG);
+    free(KeyledMSG);
+
     sleep(1);
 }
 
@@ -2263,14 +2259,13 @@ void DisplayLEDerror(const uint8_t dat)
     }
     checksum ^= 0x02; //模拟码牌机发送数据到键盘，固定与0x02异或
     *(disDat+(disDatSize-1)) = checksum;
-    ssize_t ret = 0;
-    ret = write(ttyUSBFD, disDat, disDatSize);
-    // usleep(60000); //delay 60ms
-    if(ret == -1) 
-    {
-        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
-        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
-    }
+    
+    MSG* KeyledMSG = malloc(sizeof(MSG) + sizeof(uint8_t) * disDatSize);
+    KeyledMSG->fd = ttyUSBFD;
+    KeyledMSG->len = disDatSize;
+    memcpy(KeyledMSG->buff, disDat, disDatSize);
+    TransferKeyBoardledDat(KeyledMSG);
+    free(KeyledMSG);
 }
 
 /*
@@ -2299,14 +2294,19 @@ void DisplayLEDLine()
     }
     checksum ^= 0x02; //模拟码牌机发送数据到键盘，固定与0x02异或
     *(disDat+(disDatSize-1)) = checksum;
-    ssize_t ret = 0;
-    ret = write(ttyUSBFD, disDat, disDatSize);
-    // usleep(60000); //delay 60ms
-    if(ret == -1) 
+    
+    MSG* KeyledMSG = malloc(sizeof(MSG) + sizeof(uint8_t) * disDatSize);
+    if(KeyledMSG == NULL)
     {
-        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
-        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+        PrintMesgStr("[ERROR] 键盘显示屏发送数据时申请内存失败\n");
+        WriteMessage2Errorlog("[ERROR] 键盘显示屏发送数据时申请内存失败\n");
+        return;
     }
+    KeyledMSG->fd = ttyUSBFD;
+    KeyledMSG->len = disDatSize;
+    memcpy(KeyledMSG->buff, disDat, disDatSize);
+    TransferKeyBoardledDat(KeyledMSG);
+    free(KeyledMSG);
 }
 
 

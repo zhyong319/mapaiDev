@@ -1403,3 +1403,34 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
     WriteMessage2Errorlog("套接字线程已退出\n");
     return msg;    
 }
+
+//发送数据到键盘LED子线程
+void* KeyBoardledTxThreadProcess(void *msg)
+{
+    pthread_mutex_lock(&mtxKeyBoardLEDdev); //加锁
+    MSG* disMSG = (MSG*)msg;
+    ssize_t ret = 0;
+    ret = write(disMSG->fd, disMSG->buff, disMSG->len);
+    // usleep(60000); //delay 60ms
+    if(ret == -1) 
+    {
+        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
+        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    }
+    pthread_mutex_unlock(&mtxKeyBoardLEDdev); //解锁
+    return msg;
+}
+
+//创建新线程发送数据到键盘LED屏
+void TransferKeyBoardledDat(void *msg)
+{
+    pthread_t threadKeyBoardTxID;
+    if( pthread_create(&threadKeyBoardTxID, NULL, KeyBoardledTxThreadProcess, msg) !=0 )
+    {
+        PrintMesgStr("[ERROR] 创建ketyboard led发送线程失败\n");
+        WriteMessage2Errorlog("创建ketyboard led发送线程失败\n");
+        return;
+    }
+    pthread_join(threadKeyBoardTxID, NULL);
+
+}

@@ -20,7 +20,6 @@ void MutexInit(pthread_mutex_t* pmtx)
 uint8_t GetKeyOrder(void)
 {
     //按键计数，在开始传数据时，置0，然后累加，
-    //keyOrder += 1;
     return keyOrder++;
 }
 
@@ -34,14 +33,12 @@ void SyncKeyOrder(const uint8_t nOrder)
 //会员当前位置+1
 void SetMemberOrderForward(void) 
 {
-    //memberOrder++;
     if(++memberOrder >= maxMemberItem) memberOrder = 0;
 }
 
 //会员当前位置-1
 void SetMemberOrderBack(void)
 {
-    //memberOrder--;
     if(--memberOrder < 0) memberOrder = maxMemberItem - 1;
 }
 

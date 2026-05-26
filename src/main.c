@@ -58,7 +58,6 @@ atomic_bool usbhidDataValid; //USBHID接收到有效数据标志
 
 pthread_mutex_t mtxMapaiStatus; //码牌机状态锁
 pthread_mutex_t mtxDisStatus; //键盘LED显示状态锁
-pthread_mutex_t mtxValueCount; //普通变量锁
 pthread_mutex_t mtxUSBdat; //USB数据锁
 pthread_mutex_t mtxMapaidat; //码码牌机数据锁
 pthread_mutex_t mtxCPYdata; //复制数据时加锁
@@ -134,14 +133,12 @@ int main(int argc, char *argv[])
     atomic_init(&usbhidDataValid, 0);
     atomic_init(&isTrasferMode, 0);
     atomic_init(&isCashMode, 0);
-    // atomic_init(&usbhidDataValidFlag, 0);
     
     //初始化互拆锁
     PrintMesgStr("[NOTICE] 初始化互斥锁\n");
     MutexInit(&mtxDevComm); 
     MutexInit(&mtxMapaiStatus);
     MutexInit(&mtxDisStatus);
-    MutexInit(&mtxValueCount);
 
     MutexInit(&mtxUSBdat);
     MutexInit(&mtxMapaidat);
@@ -192,11 +189,6 @@ int main(int argc, char *argv[])
     ttyS0_verMSG->fd = ttyS0FD;
     ttyS0_initMSG->fd = ttyS0FD;
     memcpy(ttyS0_copy, ttyS0_MSG, sizeof(MSG) + sizeof(uint8_t) * TTYS0RXBUFFSIZE); //复制生成一个ttyS0副本，方便后续模拟键盘数据发送到码牌机
-
-    // OpenUart(UART1, &ttyS1FD);//ttyS1接口接收收银机小票数据
-    // InitUart(ttyS1FD, B115200);
-    // MSG ttyS1;
-    // ttyS1.fd = ttyS1FD;
 
     OpenUart(UART3, &USBHIDFD); //ttyS3,接USBHID模块
     InitUart(USBHIDFD, B9600);
@@ -535,7 +527,7 @@ int main(int argc, char *argv[])
                 task = 0;
                 break;
         } //最外层switch结束
-        usleep(20000); //延时 20ms 避免频繁刷新
+        usleep(50000); //人为增加延时，防止CPU占用率过高 50ms 避免频繁刷新
     } //while end
     return 0;    
 }

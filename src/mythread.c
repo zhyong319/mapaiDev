@@ -225,9 +225,7 @@ void* TTYS0RxThreadProcess(void *msg)
                     PrintDebugMesgStr("\n");
 
                     alarm(0); //收到主机回复，取消alarm信号
-                    pthread_mutex_lock(&mtxValueCount);
                     atomic_store(&alarmTime, 0);; // 对此变量清零
-                    pthread_mutex_unlock(&mtxValueCount);
                     switch(mapaiCommand.mode)
                     {
                         case 0x1A: //上电获取版本信息，设备信息等
@@ -265,9 +263,7 @@ void* TTYS0RxThreadProcess(void *msg)
                             if(atomic_load(&g_funMode) == 2)  //处于显示--------状态时
                             {
                                 atomic_store(&g_funMode, 0); //与码牌机恢复连线时，置MODE状态为正常状态
-                                pthread_mutex_lock(&mtxValueCount);
                                 atomic_store(&isCashMode, 0);//清零收银模式，否则码牌机联机时，键盘LED显示状态不正确
-                                pthread_mutex_unlock(&mtxValueCount);
                                 PrintMesgStr("[NOTICE] 码牌机在线，当前显示模式：%d\n", atomic_load(&g_funMode));
                             }
                             pthread_mutex_unlock(&mtxDisStatus);
@@ -606,17 +602,11 @@ void* TTYUSBRxThreadProcess(void *msg)
                             }
                             if(keyCommand.dat[5] == KEY_CASH) //如果是现金键
                             {
-                                pthread_mutex_lock(&mtxValueCount);
                                 atomic_store(&isCashMode, 0); //清零变量，让主程序显示时间
-                                pthread_mutex_unlock(&mtxValueCount);
-                                // PrintMesgStr("当前isCashMode: %d\n", atomic_load(&isCashMode));
                             }
                             if(keyCommand.dat[5] == KEY_CANCEL) //如果是取消键
                             {
-                                pthread_mutex_lock(&mtxValueCount);
                                 atomic_store(&isCashMode, 0);//清零变量，让主程序显示时间
-                                pthread_mutex_unlock(&mtxValueCount);
-                                // PrintMesgStr("当前isCashMode: %d\n", atomic_load(&isCashMode));
                             }
                         }
                     }
@@ -1137,10 +1127,8 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 const char startStr[] = "BEGIN;";
                 const char commitStr[] = "COMMIT;";
                 const char cancelStr[] = "ROLLBACK;";
-                pthread_mutex_lock(&mtxValueCount);
                 atomic_store(&isCashMode, 1);
                 atomic_store(&isTrasferMode, 1);
-                pthread_mutex_unlock(&mtxValueCount);
                 if(IsReturnBill(pmsg->buff) == 1) //数据是退货单
                 {//退货单处理  
                     // //1、先按条码和金额进行数据库查找，找到匹配的，删除
@@ -1385,9 +1373,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                     }
  
                 } // if else{} 结束
-                pthread_mutex_lock(&mtxValueCount);
                 atomic_store(&isTrasferMode, 0); //正在向码牌机传输数据标志位清零
-                pthread_mutex_unlock(&mtxValueCount);
                 DisplayTotalCash(pBillinfo->totalPrice); //让键盘显示屏显示小票总金额
                 //CASE 2代码处理结束
                 break;

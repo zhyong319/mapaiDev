@@ -50,7 +50,7 @@ extern atomic_int alarmTime;
 extern atomic_bool usbhidDataValid;
 extern pthread_mutex_t mtxMapaiStatus;
 extern pthread_mutex_t mtxDisStatus;
-extern pthread_mutex_t mtxValueCount;
+// extern pthread_mutex_t mtxValueCount;
 extern pthread_mutex_t mtxUSBdat;
 extern pthread_mutex_t mtxMapaidat;
 extern pthread_mutex_t mtxCPYdata;

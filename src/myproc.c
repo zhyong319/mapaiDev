@@ -4,7 +4,7 @@ struct __COMMAND  keyCommand;
 
 uint8_t keyOrder = 0; //按键包计数
 int16_t memberOrder = 0; //成员的数组位置计数
-uint16_t maxMemberItem; //成员的总数，在主函数中获得
+int16_t maxMemberItem; //成员的总数，在主函数中获得
 pthread_mutex_t mtxDevComm; //设置发送设备锁
 
 void MutexInit(pthread_mutex_t* pmtx) 
@@ -43,13 +43,10 @@ void SetMemberOrderBack(void)
 }
 
 //表示是第几组号码
-uint16_t GetMemberOrder(void)
+int16_t GetMemberOrder(void)
 {
     //memberOrder全局变量
-    uint16_t value = 0;
-    value = memberOrder;
-    //PrintMesgStr("value=%d, maxMemberItem= %d\n", value, maxMemberItem);
-    return value;
+    return memberOrder;
 }
 
 //分析码牌机过来的数据命令
@@ -960,6 +957,12 @@ YANINFO *ConvertFile2Struc(const uint8_t *pbuff, const off_t size, const size_t 
     uint8_t eanoffset = 0;
     uint8_t priceoffset = 0;
     off_t buffoffset = 0;
+    if(totalItem <=0) 
+    {
+        PrintMesgStr("[ERROR] 未读取到有效的记录（要求至少有一条记录），请检查yan.csv文件\n");
+        WriteMessage2Errorlog("[ERROR] 未读取到有效的记录（要求至少有一条记录），请检查yan.csv文件\n");
+        exit(EXIT_FAILURE);
+    }
     size_t mallocSize = (sizeof(YANINFO)) * totalItem;
     YANINFO *ptryaninfo = NULL;
     ptryaninfo = (YANINFO (*))malloc(mallocSize);
@@ -1072,7 +1075,7 @@ YANINFO *ConvertFile2Struc(const uint8_t *pbuff, const off_t size, const size_t 
 }
 
 //读取烟文件中的条码数量
-uint16_t GetYanFileItem(const uint8_t *pbuff, const off_t size)
+int16_t GetYanFileItem(const uint8_t *pbuff, const off_t size)
 {
     uint16_t item = 0;
     uint8_t stepStatus = 0;
@@ -1165,9 +1168,9 @@ uint16_t GetYanFileItem(const uint8_t *pbuff, const off_t size)
 }
 
 //读取电话号码文件内容，并转为二维数组
-uint16_t GetMemberItemCount(const uint8_t *pbuff, const off_t file_size)
+int16_t GetMemberItemCount(const uint8_t *pbuff, const off_t file_size)
 {
-    uint16_t item = 0;
+    int16_t item = 0;
     uint8_t stepStatus = 0;
     uint8_t teloffset = 0;
     off_t buffoffset = 0;
@@ -1228,6 +1231,12 @@ TEL *GetMemberItemContent(const uint8_t *pbuff, const off_t file_size)
     off_t buffoffset = 0;
     uint16_t totalItem =0;
     totalItem =  GetMemberItemCount(pbuff, file_size);  
+    if(totalItem <=0) 
+    {
+        PrintMesgStr("[ERROR] 未读取到有效的记录（要求至少有一条记录），请检查tel.csv文件\n");
+        WriteMessage2Errorlog("[ERROR] 未读取到有效的记录（要求至少有一条记录），请检查tel.csv文件");
+        exit(EXIT_FAILURE);
+    }
     size_t mallocSize = (sizeof(TEL)) * totalItem;
     TEL *ptrtel = NULL;
     ptrtel = (TEL(*))malloc(mallocSize); 
@@ -1301,7 +1310,7 @@ uint16_t MatchEAN13CODE(const BILLINFO *pbill, const YANINFO *pyaninfo)
     uint16_t billTotalItem = 0;
     billTotalItem = (pbill->totalItem); 
     //PrintMesgStr("%s: billTotalItem: %d\n", __func__, billTotalItem);
-    uint16_t yanTotalItem = 0;
+    int16_t yanTotalItem = 0;
     uint16_t machItem = 0; //记录匹配数
     double billtotalPrice = pbill->totalPrice;
     double yantotalPrice = 0; 
@@ -2306,42 +2315,47 @@ void DisplayLEDLine()
 
 
 /*
-向键盘发送特定的数据测试使用
+键盘LED屏显示正在传输的信息
 */
-void TrasferByte2KeyBoard()
+void DisplayLEDTrasfer()
 {
     #define BASEADD 31 //A为键盘LED屏显示的起始位置
     #define disDatSize 54
-    uint8_t disDat1[disDatSize] = {0x02, 0x00, 0x31, 0x2a, 0x1c, 0x8f, 0x2d, 0x29, 0x01, 0xc0, 0x27, 0x01, 0x01, 0x2a, 0x01, 0x64,
-         0x29, 0x01, 0x40, 0x27, 0x01, 0x01, 0x2a, 0x01, 0x64, 0x29, 0x0d, 0xc0, 0xcf, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
-         0x00, 0x50, 0x3d, 0x00, 0x27, 0x01, 0x01, 0x2a, 0x01, 0x64, 0x29, 0x01, 0x97, 0x2a, 0x01, 0x64, 0x03, 0xf8 }; //默认全0显示  LED显示位置自数组31个字节处开始，偏移7个字节，共8个字节
-    
-    uint8_t disDat2[disDatSize] = {0x02, 0x00, 0x31, 0x60, 0x1c, 0x8f, 0x2d, 0x29, 0x01, 0xc0, 0x27, 0x01, 0x01, 0x2a, 0x01, 0x64, 0x29, 0x01, 0x40, 0x27, 0x01, 0x01, 0x2a, 0x01, 0x64, 0x29, 0x0d, 0xc0, 0xcf, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x5f, 0x00, 0x27, 0x01, 0x01, 0x2a, 0x01, 0x64, 0x29, 0x01, 0x97, 0x2a, 0x01, 0x64, 0x03, 0x8};
-         // disDat[3] = GetKeyOrder(); //生成一个数据帧序
-    // for(uint8_t ii=0; ii<8; ii++)
-    // {
-    //     disDat[BASEADD+ii] = DIS_LED_LINE;
-    // }
-    // uint8_t checksum = 0;
-    // for(uint8_t ii=0; ii<(disDatSize-1); ii++)
-    // {//计算除校验位以外的数据进行异或
-    //     checksum ^= *(disDat+ii);
-    // }
-    // checksum ^= 0x02; //模拟码牌机发送数据到键盘，固定与0x02异或
-    // *(disDat+(disDatSize-1)) = checksum;
-    ssize_t ret = 0;
-    PrintMesgStr("trasfer 1\n");
-    ret = write(ttyUSBFD, disDat1, disDatSize);
-    sleep(1); //delay 5s
-    PrintMesgStr("trasfer 1\n");
-    ret = write(ttyUSBFD, disDat2, disDatSize);
-    PrintMesgStr("trasfer all done\n");
-    sleep(5); //delay 5s
-    if(ret == -1) 
-    {
-        PrintMesgStr("[ERROR] 写入ttyUSB(mapaiKeyboard LED)设备失败\n"); 
-        WriteMessage2Errorlog("写入ttyUSB(mapaiKeyboard LED)设备失败\n");
+    uint8_t disDat[disDatSize] = {0x02, 0x00, 0x31, 0x01, 0x1C, 0x8F, 0x2D, 0x29, 0x01, 0xC0,  //9
+                        0x27, 0x01, 0x01, 0x2A, 0x01, 0x64, 0x29, 0x01, 0x40, 0x27,  // 19
+                        0x01, 0x01, 0x2A, 0x01, 0x64, 0x29, 0x0D, 0xC0, 0x00, 0x00, 
+                        0x00, 0x00, 0x80, 0x80, 0x80, 0x80, 0x00, 0x00, 0x00, 0x00, 
+                        0x27, 0x01, 0x01, 0x2A, 0x01, 0x64, 0x29, 0x01, 0x97, 0x2A, 
+                        0x01, 0x64, 0x03, 0x71 }; //默认全0显示  LED显示位置自数组31个字节处开始，偏移7个字节，共8个字节
+    disDat[3] = GetKeyOrder(); //生成一个数据帧序
+    disDat[BASEADD+0] = DIS_LED_A;
+    disDat[BASEADD+1] = DIS_LED_n;
+    disDat[BASEADD+2] = DIS_LED_d;
+    disDat[BASEADD+3] = DIS_LED_pot;
+    disDat[BASEADD+4] = DIS_LED_pot;
+    disDat[BASEADD+5] = DIS_LED_pot;
+    disDat[BASEADD+6] = DIS_LED_pot;
+    disDat[BASEADD+7] = 0x00; //最后一位不显示
+    uint8_t checksum = 0;
+    for(uint8_t ii=0; ii<(disDatSize-1); ii++)
+    {//计算除校验位以外的数据进行异或
+        checksum ^= *(disDat+ii);
     }
+    checksum ^= 0x02; //模拟码牌机发送数据到键盘，固定与0x02异或
+    *(disDat+(disDatSize-1)) = checksum;
+    
+    MSG* KeyledMSG = malloc(sizeof(MSG) + sizeof(uint8_t) * disDatSize);
+    if(KeyledMSG == NULL)
+    {
+        PrintMesgStr("[ERROR] 键盘显示屏发送数据时申请内存失败\n");
+        WriteMessage2Errorlog("[ERROR] 键盘显示屏发送数据时申请内存失败\n");
+        return;
+    }
+    KeyledMSG->fd = ttyUSBFD;
+    KeyledMSG->len = disDatSize;
+    memcpy(KeyledMSG->buff, disDat, disDatSize);
+    TransferKeyBoardledDat(KeyledMSG);
+    free(KeyledMSG);
 }
 
 /*

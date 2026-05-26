@@ -8,7 +8,7 @@
 #include<sys/stat.h>
 #include"myfile.h"
 #include"main.h"
-
+#include"myproc.h"
 
 char* yanPathPtr = NULL; //烟文件的路径的字符串指针，数据来自main的参数
 char* telPathPtr = NULL; //会员电话号文件的路径的字符串指针，数据来自main的参数

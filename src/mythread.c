@@ -1242,7 +1242,8 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 { //正常销售单处理 
                     //1、解析小票数据，
                     //2、按小票内容进行匹配，写入数据库
-                    DisplayLEDClear(); //键盘LED屏清屏
+                    // DisplayLEDClear(); //键盘LED屏清屏
+                    DisplayLEDTrasfer();//键盘LED显示正在传输的信息
                     CacelRepeateTrsfer();
                     alarm(0); //关闭定时巡问超时 
                     PrintMesgStr("[NOTICE] 小票类型 [ 正常销售 ]\n");

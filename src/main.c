@@ -29,7 +29,7 @@ linux信号与功能执行
 BILLINFO *pBillinfo;//指向小票数据结构的指针
 YANINFO *pyaninfo;//指向烟结构体的指针
 TEL *ptel; //定义指向电话号码二维数组的指针
-size_t quantity = 0; //保存卷烟数据导入时的条码总数
+int16_t quantity = 0; //保存卷烟数据导入时的条码总数
 MSG* ttyS0_copy = NULL; //保存键盘发送过来的信息
 MSG* ttyS0_verMSG = NULL; //保存生成的版本回复信息
 MSG* ttyS0_initMSG = NULL; //保存生成的初始化回复信息
@@ -179,6 +179,7 @@ int main(int argc, char *argv[])
     ttyUSB_MSG->fd = ttyUSBFD;
     //向键盘发送显示数据，让其显示屏显示boot...
     DisplayLEDClear(); //先清屏
+    usleep(200000); //延时200ml
     DisplayLEDWelcom(); //发送boot....
 
     OpenUart(UART0, &ttyS0FD);//ttyS0接口接收码牌机过来的数据
@@ -374,10 +375,6 @@ int main(int argc, char *argv[])
         exit(EXIT_FAILURE);
     }
     else PrintMesgStr("[OK] 注册SIGALRM信号成功\n");
-//////////////////////////////////////////////
-
-    DisplayLEDClear(); //对键盘显示屏清屏
-//////////////////////////////////////////////////////////////////////////
     
     uint8_t task = 0; //任务编号，SWITCH根据此选择 
     #define TASKNUM  3 //总任务数
@@ -387,6 +384,7 @@ int main(int argc, char *argv[])
     #define TASKCOUNTMAXVALUE 5 //记数的最大值，不得超过0XFF，超过0XFF会溢出
     sleep(2);
     PrintMesgStr("[NOTICE] 码牌机准备就绪\n");
+    DisplayLEDClear(); //对键盘显示屏清屏
     while (1)
     { 
         switch(task) //任务选择

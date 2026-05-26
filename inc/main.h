@@ -37,11 +37,10 @@ extern MSG* ttyS0_MSG;
 extern MSG* ttyUSB_MSG;
 extern MSG* ttyUSBHID_MSG;
 extern YANINFO *pyaninfo;//指向烟结构体的指针
-extern size_t quantity; //保存卷烟数据导入时的条码总数
+extern int16_t quantity; //保存卷烟数据导入时的条码总数
 extern TEL *ptel; //定义指向电话号码二维数组的指针
 extern BILLINFO *pBillinfo;//保存小票的数据结构数据指针
 extern uint8_t *pttyS0RxBuff; // 码牌机接收数据缓存指针
-// extern uint8_t *pttyS1RxBuff; //收银机接收数据缓存指针
 extern uint8_t *pttyUSBRxBuff; //码牌机键盘接收数据缓存指针
 extern uint8_t *pttyUSBHIDRxBuff;//USB HID模块接收数据的缓存指针
 extern atomic_bool isCashMode;
@@ -50,7 +49,6 @@ extern atomic_int alarmTime;
 extern atomic_bool usbhidDataValid;
 extern pthread_mutex_t mtxMapaiStatus;
 extern pthread_mutex_t mtxDisStatus;
-// extern pthread_mutex_t mtxValueCount;
 extern pthread_mutex_t mtxUSBdat;
 extern pthread_mutex_t mtxMapaidat;
 extern pthread_mutex_t mtxCPYdata;

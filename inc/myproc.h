@@ -108,7 +108,7 @@ enum _DISPLAYVALUES
 extern struct __COMMAND mapaiCommand;
 extern struct __COMMAND  keyCommand;
 extern int16_t memberOrder; //成员的数组位置计数
-extern uint16_t maxMemberItem; //成员的总数，在主函数中获得 
+extern int16_t maxMemberItem; //成员的总数，在主函数中获得 
 extern pthread_mutex_t mtxDevComm;//声明一个互斥变量,发送线程使用，保障全局同时只有一个请求
 void AnalysisMAPAICommand(const uint8_t *pdat);
 void AnalysisKEYBOARDCommand(const uint8_t *pdat);
@@ -122,13 +122,13 @@ uint8_t GetKeyOrder(void);
 uint16_t GetBillTotalItem(const uint8_t *pdat);
 double GetBillTotalPrice(const uint8_t *pdat);
 //uint16_t GetBillEan13Code(uint8_t *pdat, BILLINFO *pbill);
-uint16_t GetYanFileItem(const uint8_t *pbuff, const off_t size);
+int16_t GetYanFileItem(const uint8_t *pbuff, const off_t size);
 YANINFO *ConvertFile2Struc(const uint8_t *pbuff, const off_t size, const size_t totalItem);
 uint16_t MatchEAN13CODE(const BILLINFO *pbill, const YANINFO *pyaninfo);
 uint16_t TrasferMatchKey(void *msg, const int8_t dat);
-uint16_t GetMemberItemCount(const uint8_t *pbuff, const off_t file_size);
+int16_t GetMemberItemCount(const uint8_t *pbuff, const off_t file_size);
 TEL *GetMemberItemContent(const uint8_t *pbuff, const off_t file_size);
-uint16_t GetMemberOrder(void);
+int16_t GetMemberOrder(void);
 void TransferMembers(void *msg);
 int8_t ConvertASCLL2USBHID(const int8_t keyvalue);
 void GenerateUSBHIDKeyPressMsg(void *msg, const uint8_t keyvalue);
@@ -150,7 +150,7 @@ void DisplayLEDWelcom();
 void DisplayLEDTest();
 void DisplayLEDerror(const uint8_t dat);
 void DisplayLEDLine();
-void TrasferByte2KeyBoard();
+void DisplayLEDTrasfer();
 void format_string(char *str);
 void TransferKeyBoardledDat(void *msg);
 #endif

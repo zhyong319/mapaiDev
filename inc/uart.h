@@ -12,13 +12,13 @@
 #include "mythread.h"
 
 #define UART0 "/dev/ttyS0"
-#define TTYS0RXBUFFSIZE 64
+#define TTYS0RXBUFFSIZE 128
 
 #define UART1 "/dev/ttyS1"
-#define SOCKETBUFFSIZE 5120
+#define SOCKETBUFFSIZE 20480
 
 #define UARTUSB "/dev/ttyUSB0"
-#define TTYUSBRXBUFFSIZE 64
+#define TTYUSBRXBUFFSIZE 128
 
 #define UART3 "/dev/ttyS3"
 #define USBHIDBUFFSIZE 64

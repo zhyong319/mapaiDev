@@ -2328,9 +2328,9 @@ void DisplayLEDTrasfer()
                         0x27, 0x01, 0x01, 0x2A, 0x01, 0x64, 0x29, 0x01, 0x97, 0x2A, 
                         0x01, 0x64, 0x03, 0x71 }; //默认全0显示  LED显示位置自数组31个字节处开始，偏移7个字节，共8个字节
     disDat[3] = GetKeyOrder(); //生成一个数据帧序
-    disDat[BASEADD+0] = DIS_LED_A;
-    disDat[BASEADD+1] = DIS_LED_n;
-    disDat[BASEADD+2] = DIS_LED_d;
+    disDat[BASEADD+0] = DIS_LED_c;
+    disDat[BASEADD+1] = DIS_LED_o;
+    disDat[BASEADD+2] = DIS_LED_n;
     disDat[BASEADD+3] = DIS_LED_pot;
     disDat[BASEADD+4] = DIS_LED_pot;
     disDat[BASEADD+5] = DIS_LED_pot;

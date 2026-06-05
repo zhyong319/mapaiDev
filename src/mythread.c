@@ -1043,7 +1043,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
     uint16_t buffOffset = 0;
     uint8_t stepStatus = 0;
     uint16_t readlen = 0;
-    #define TMPSOCKETBUFFSIZE 64
+    #define TMPSOCKETBUFFSIZE 1024
     uint8_t socketBuff[TMPSOCKETBUFFSIZE];
     MSG *pmsg = (MSG*)msg;
     while(1)
@@ -1072,7 +1072,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                     break;
                 }else if(pmsg->fd > 0) 
                 {
-                    PrintMesgStr("[NOTICE] 客户端网络已连接\n");
+                    // PrintMesgStr("[NOTICE] 客户端网络已连接\n");
                     stepStatus = 1; 
                     break;
                 } else if(pmsg->fd == 0) 
@@ -1096,9 +1096,18 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 }
                 else if(readlen > 0)
                 { //接收到有效数据时,并对接收到的所有数据进行连续0X0A的查找，有则认为数据结束
+
+                   if((buffOffset+readlen) >= SOCKETBUFFSIZE) //判断偏移量会不会超出缓冲区大小
+                   {
+                        stepStatus = 0;
+                        PrintMesgStr("[ERROR] 套接字缓冲区溢出，数据来自收银端设备\n");
+                        WriteMessage2Errorlog("套接字缓冲区溢出，数据来自收银端设备\n");
+                        break; //跳转到初始，重新接收
+                   }
                     memcpy(pmsg->buff+buffOffset, socketBuff, readlen); //复制缓冲区数据到pmsg->buff
                     buffOffset += readlen; //偏移量移至本次数据结尾
                     pmsg->len = buffOffset; //数据总长度
+                    
                     for(uint16_t ii=0; ii<buffOffset; ii++)
                     {
                         if(ii >= 2) //收到3个字符以上
@@ -1133,6 +1142,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                 {//退货单处理  
                     // //1、先按条码和金额进行数据库查找，找到匹配的，删除
                     //开始mysql删除事务
+                    //PrintDebugMesgStr("\n");
                     PrintDebugMesgStr("[NOTICE] 小票类型: [ 退单 ]\n");
                     pBillinfo->totalItem = AnalysisBill(pmsg->buff,pBillinfo); //解析小票中的数据
                     pBillinfo->totalPrice = GetBillTotalPrice(pmsg->buff);//获取小票中总金额的数据
@@ -1198,7 +1208,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                             int16_t effectRows = sqlite3_changes(g_sqlite);
                             if( effectRows > 0) //有匹配数据删除
                             {
-                                PrintMesgStr("[SUCCESS] 受影响的行数：%d, %s, %s\n", effectRows, gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].nameStr, name_utf8_buff), pBillinfo->itemInfo[ii].ean13Code);
+                                PrintMesgStr("[SUCCESS] 受影响的：%d, %s, %s, %.2f, [ 小计 %.2f ]\n", effectRows, gb2312_to_utf8((char*)pBillinfo->itemInfo[ii].nameStr, name_utf8_buff), pBillinfo->itemInfo[ii].ean13Code, pBillinfo->itemInfo[ii].price, pBillinfo->itemInfo[ii].subTotal);
                                 
                             }
                             else
@@ -1245,7 +1255,8 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                     // DisplayLEDClear(); //键盘LED屏清屏
                     DisplayLEDTrasfer();//键盘LED显示正在传输的信息
                     CacelRepeateTrsfer();
-                    alarm(0); //关闭定时巡问超时 
+                    alarm(0); //关闭定时巡问超时
+                    //PrintMesgStr("\n"); 
                     PrintMesgStr("[NOTICE] 小票类型 [ 正常销售 ]\n");
                     memset(pBillinfo, 0, sizeof(BILLINFO)); //更新数据前清空billinfo结构体数据
                     pBillinfo->totalItem = AnalysisBill(pmsg->buff,pBillinfo);
@@ -1255,7 +1266,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                     uint16_t machItem =  MatchEAN13CODE(pBillinfo, pyaninfo); //匹配条码，并向码牌机传输数据
                     // DisplayTotalCash(pBillinfo->totalPrice); //（已放到线程尾进行）让键盘显示屏显示小票总金额,
                     // PrintMesgStr("[NOTICE] 向码牌机发送商品信息完成\n");
-                    printf("\t%-s\n", "小票简讯");
+                    printf("\t%-s\n", "小票信息");
                     printf("%-s\n", "=========================================================");
                     printf("%-12s\t%-s%-11s\n", "  单号    ", "| ", pBillinfo->billSN);
                     printf("%-12s\t%-s%-11d\n", "  商品总数", "| ", pBillinfo->totalItem);
@@ -1285,7 +1296,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                         WriteMessage2Errorlog("<正常销售>数据库开始事务出错，本次数据库写入结束\n");
                         goto END_IF_INSERT_BLOCK; //跳转
                     }
-                    PrintMesgStr("[NOTICE] 数据库准备编译指令\n");
+                    PrintMesgStr("[NOTICE] 准备编译指令\n");
                     sqlite3_stmt* stmtInsert = NULL;
                     const char* insertStr = "INSERT INTO bill (rxbyte, id, name, contex, ean13, quantity, price, subtotal, createtime) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'));";
                     ret = sqlite3_prepare_v2(g_sqlite, insertStr, -1, &stmtInsert, NULL);  //准备编译字串                
@@ -1300,7 +1311,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                     }
                     else //开始邦定参数编译
                     {
-                        PrintMesgStr("[NOTICE] 数据库邦定参数\n");
+                        PrintMesgStr("[NOTICE] 正在邦定参数并执行\n");
                         for(uint16_t ii=0; ii<pBillinfo->totalItem; ii++)
                         {   //写入SQLITE3数据库
                             
@@ -1329,7 +1340,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                                 sqlite3_finalize(stmtInsert); //释放SQL对象
                                 goto END_IF_INSERT_BLOCK; //跳转
                             }
-                            PrintMesgStr("[NOTICE] 数据库执行编译指令\n");
+                            // PrintMesgStr("[NOTICE] 数据库执行编译指令\n");
                             ret = sqlite3_step(stmtInsert); //执行SQL
                             if(ret != SQLITE_DONE) 
                             {
@@ -1339,7 +1350,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                                 sqlite3_finalize(stmtInsert); //释放SQL对象
                                 goto END_IF_INSERT_BLOCK; //跳转
                             }
-                            PrintMesgStr("[NOTICE] 数据库重置邦定状态\n");
+                            // PrintMesgStr("[NOTICE] 数据库重置邦定状态\n");
                             ret = sqlite3_reset(stmtInsert); //重置
                             if(ret != SQLITE_OK) 
                             {
@@ -1352,7 +1363,7 @@ void* SocketThreadProcess(void *msg)  //子线程，网口接收收银机过来�
                                              
                         } //for 循环结束
                     }
-                    PrintMesgStr("[NOTICE] 数据库清理内存\n");
+                    // PrintMesgStr("[NOTICE] 正在清理数据库内存对象\n");
                     ret = sqlite3_finalize(stmtInsert); //释放SQL对象
                     stmtInsert = NULL;
                     if(ret != SQLITE_OK) 

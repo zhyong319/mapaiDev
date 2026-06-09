@@ -1942,6 +1942,12 @@ void DisplayTotalCash(const double total)
     *(disDat+(disDatSize-1)) = checksum;
    
     MSG* KeyledMSG = malloc(sizeof(MSG) + sizeof(uint8_t) * disDatSize);
+    if(KeyledMSG == NULL)
+    {
+        PrintMesgStr("[ERROR] 键盘显示屏发送数据时申请内存失败\n");
+        WriteMessage2Errorlog("[ERROR] 键盘显示屏发送数据时申请内存失败\n");
+        return;
+    }
     KeyledMSG->fd = ttyUSBFD;
     KeyledMSG->len = disDatSize;
     memcpy(KeyledMSG->buff, disDat, disDatSize);
@@ -1973,6 +1979,12 @@ void DisplayLEDClear()
     *(disDat+(disDatSize-1)) = checksum;
     
     MSG* KeyledMSG = malloc(sizeof(MSG) + sizeof(uint8_t) * disDatSize);
+    if(KeyledMSG == NULL)
+    {
+        PrintMesgStr("[ERROR] 键盘显示屏发送数据时申请内存失败\n");
+        WriteMessage2Errorlog("[ERROR] 键盘显示屏发送数据时申请内存失败\n");
+        return;
+    }
     KeyledMSG->fd = ttyUSBFD;
     KeyledMSG->len = disDatSize;
     memcpy(KeyledMSG->buff, disDat, disDatSize);
@@ -2058,6 +2070,12 @@ void DisplayLEDTime()
     *(disDat+(disDatSize-1)) = checksum;
 
     MSG* KeyledMSG = malloc(sizeof(MSG) + sizeof(uint8_t) * disDatSize);
+    if(KeyledMSG == NULL)
+    {
+        PrintMesgStr("[ERROR] 键盘显示屏发送数据时申请内存失败\n");
+        WriteMessage2Errorlog("[ERROR] 键盘显示屏发送数据时申请内存失败\n");
+        return;
+    }
     KeyledMSG->fd = ttyUSBFD;
     KeyledMSG->len = disDatSize;
     memcpy(KeyledMSG->buff, disDat, disDatSize);
@@ -2097,6 +2115,12 @@ void DisplayLEDWelcom()
     *(disDat+(disDatSize-1)) = checksum;
     
     MSG* KeyledMSG = malloc(sizeof(MSG) + sizeof(uint8_t) * disDatSize);
+    if(KeyledMSG == NULL)
+    {
+        PrintMesgStr("[ERROR] 键盘显示屏发送数据时申请内存失败\n");
+        WriteMessage2Errorlog("[ERROR] 键盘显示屏发送数据时申请内存失败\n");
+        return;
+    }
     KeyledMSG->fd = ttyUSBFD;
     KeyledMSG->len = disDatSize;
     memcpy(KeyledMSG->buff, disDat, disDatSize);
@@ -2182,6 +2206,12 @@ void DisplayLEDTest()
     *(disDat+(disDatSize-1)) = checksum;
     
     MSG* KeyledMSG = malloc(sizeof(MSG) + sizeof(uint8_t) * disDatSize);
+    if(KeyledMSG == NULL)
+    {
+        PrintMesgStr("[ERROR] 键盘显示屏发送数据时申请内存失败\n");
+        WriteMessage2Errorlog("[ERROR] 键盘显示屏发送数据时申请内存失败\n");
+        return;
+    }
     KeyledMSG->fd = ttyUSBFD;
     KeyledMSG->len = disDatSize;
     memcpy(KeyledMSG->buff, disDat, disDatSize);
@@ -2264,6 +2294,12 @@ void DisplayLEDerror(const uint8_t dat)
     *(disDat+(disDatSize-1)) = checksum;
     
     MSG* KeyledMSG = malloc(sizeof(MSG) + sizeof(uint8_t) * disDatSize);
+    if(KeyledMSG == NULL)
+    {
+        PrintMesgStr("[ERROR] 键盘显示屏发送数据时申请内存失败\n");
+        WriteMessage2Errorlog("[ERROR] 键盘显示屏发送数据时申请内存失败\n");
+        return;
+    }
     KeyledMSG->fd = ttyUSBFD;
     KeyledMSG->len = disDatSize;
     memcpy(KeyledMSG->buff, disDat, disDatSize);
@@ -2328,14 +2364,14 @@ void DisplayLEDTrasfer()
                         0x27, 0x01, 0x01, 0x2A, 0x01, 0x64, 0x29, 0x01, 0x97, 0x2A, 
                         0x01, 0x64, 0x03, 0x71 }; //默认全0显示  LED显示位置自数组31个字节处开始，偏移7个字节，共8个字节
     disDat[3] = GetKeyOrder(); //生成一个数据帧序
-    disDat[BASEADD+0] = DIS_LED_c;
-    disDat[BASEADD+1] = DIS_LED_o;
-    disDat[BASEADD+2] = DIS_LED_n;
-    disDat[BASEADD+3] = DIS_LED_pot;
-    disDat[BASEADD+4] = DIS_LED_pot;
-    disDat[BASEADD+5] = DIS_LED_pot;
-    disDat[BASEADD+6] = DIS_LED_pot;
-    disDat[BASEADD+7] = 0x00; //最后一位不显示
+    disDat[BASEADD+0] = DIS_LED_LINE;
+    disDat[BASEADD+1] = 0x00;
+    disDat[BASEADD+2] = DIS_LED_P;
+    disDat[BASEADD+3] = DIS_LED_E;
+    disDat[BASEADD+4] = DIS_LED_N;
+    disDat[BASEADD+5] = DIS_LED_d;
+    disDat[BASEADD+6] = 0x00;
+    disDat[BASEADD+7] = DIS_LED_LINE; 
     uint8_t checksum = 0;
     for(uint8_t ii=0; ii<(disDatSize-1); ii++)
     {//计算除校验位以外的数据进行异或

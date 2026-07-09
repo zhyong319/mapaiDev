@@ -46,7 +46,7 @@ void SigProcHandlerClean(const int sig)
     free(ttyUSBHID_MSG);
     
     PrintMesgStr("[NOTICE] 关闭数据库\n");
-    SQLite3Close(g_sqlite);// 关闭数据库
+    SQLite3Close();// 关闭数据库
     
     PrintMesgStr("[NOTICE] 有缘江湖再见！\n");
     WriteMessage2Errorlog("前清理结束，程序退出\n");
